@@ -33,7 +33,8 @@ while true; do
     echo -e "       ${GREEN}Kurosaki MultiPortV2 Tunnel & Xray Manager${NC}"
     ui_line
     printf "  %-14s : %s\n" "OS" "$os_name"
-    printf "  %-14s : %s (%s Core)\n" "Kernel" "$(uname -r)" "$cores"
+    printf "  %-14s : %s\n" "Kernel" "$(uname -r)"
+    printf "  %-14s : %s\n" "CPU Cores" "${cores}"
     printf "  %-14s : %s MB / %s MB\n" "Memory" "$ram_used" "$ram_total"
     printf "  %-14s : %s\n" "Uptime" "$uptime_str"
     printf "  %-14s : %s\n" "Public IP" "$ip"

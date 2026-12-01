@@ -69,7 +69,7 @@ while true; do
     printf "    ${GRAY}%-12s${NC} : %s\n" "Public IP" "$ip"
     printf "    ${GRAY}%-12s${NC} : %s\n" "Domain" "$domain"
     printf "    ${GRAY}%-12s${NC} : %s\n" "SlowDNS NS" "$ns"
-    printf "    ${GRAY}%-12s${NC} : %s / %s (Today / Month)\n" "Bandwidth" "$bw_today" "$bw_month"
+    printf "    ${GRAY}%-12s${NC} : %s / %s\n" "Bandwidth" "$bw_today" "$bw_month"
 
     echo ""
     echo -e "  ${YELLOW}ACCOUNTS${NC}"

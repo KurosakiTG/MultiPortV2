@@ -69,9 +69,13 @@ if [[ -n "$PUBLIC_IP" ]]; then
     printf '%s\n' "$PUBLIC_IP" >/etc/slowdns/public-ip
 fi
 
-fetch_file "bin/dnstt-server" /etc/slowdns/dnstt-server
-fetch_file "bin/dnstt-client" /etc/slowdns/dnstt-client
-chmod 755 /etc/slowdns/dnstt-server /etc/slowdns/dnstt-client
+systemctl stop client server server80 server443 >/dev/null 2>&1 || true
+
+fetch_file "bin/dnstt-server" /etc/slowdns/dnstt-server.tmp
+fetch_file "bin/dnstt-client" /etc/slowdns/dnstt-client.tmp
+install -m 755 /etc/slowdns/dnstt-server.tmp /etc/slowdns/dnstt-server
+install -m 755 /etc/slowdns/dnstt-client.tmp /etc/slowdns/dnstt-client
+rm -f /etc/slowdns/dnstt-server.tmp /etc/slowdns/dnstt-client.tmp
 
 if [[ ! -s /etc/slowdns/server.key || ! -s /etc/slowdns/server.pub ]]; then
     /etc/slowdns/dnstt-server -gen-key \

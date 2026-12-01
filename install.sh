@@ -124,6 +124,16 @@ EOF
 
 install_ssl() {
     log_step "Issuing TLS certificate via acme.sh for ${DOMAIN}"
+    if [[ "${FORCE_SSL:-0}" != "1" && -s /etc/xray/xray.crt && -s /etc/xray/xray.key ]] && \
+       openssl x509 -in /etc/xray/xray.crt -noout -checkend 604800 >/dev/null 2>&1 && \
+       openssl x509 -in /etc/xray/xray.crt -noout -text 2>/dev/null | grep -q "DNS:${DOMAIN}"; then
+        mkdir -p /etc/haproxy
+        cat /etc/xray/xray.crt /etc/xray/xray.key >/etc/haproxy/xray.pem
+        chmod 600 /etc/haproxy/xray.pem
+        log_ok "Existing valid TLS certificate reused for ${DOMAIN}"
+        return 0
+    fi
+
     systemctl stop nginx >/dev/null 2>&1 || true
     systemctl stop haproxy >/dev/null 2>&1 || true
 
@@ -248,11 +258,13 @@ install_proxies() {
     mkdir -p /var/log/squid/cache
     chown -R proxy:proxy /var/log/squid
     grep -q "nofile 65535" /etc/security/limits.conf || echo "* - nofile 65535" >>/etc/security/limits.conf
-    squid -z >/dev/null 2>&1 || true
+    squid -N -z >/dev/null 2>&1 || true
     log_ok "HAProxy, Nginx, and Squid configured"
 }
 
 install_openvpn_and_slowdns() {
+    mkdir -p /usr/local/lib/multiv2
+
     log_step "Configuring OpenVPN"
     local tmp_ovpn
     tmp_ovpn=$(mktemp /tmp/setup-ovpn.XXXXXX.sh)
@@ -274,7 +286,7 @@ install_openvpn_and_slowdns() {
 
 install_scripts_and_cron() {
     log_step "Installing MultiPortV2 management CLI & cron jobs"
-    mkdir -p /usr/local/lib/multiv2
+    mkdir -p /usr/local/lib/multiv2 /etc/multiv2/db /etc/multiv2/usage
 
     fetch_file "bin/speedtest" /usr/local/sbin/speedtest
     chmod 755 /usr/local/sbin/speedtest
@@ -291,7 +303,7 @@ install_scripts_and_cron() {
     chmod 755 /usr/local/lib/multiv2/*.sh /usr/local/sbin/menu /usr/local/sbin/xp
 
     for f in ssh vless vmess trojan shadowsocks; do
-        touch "${MULTIV2_DB_DIR}/${f}.db"
+        touch "/etc/multiv2/db/${f}.db"
     done
 
     # Convenient CLI shortcuts

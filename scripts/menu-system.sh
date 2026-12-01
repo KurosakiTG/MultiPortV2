@@ -217,7 +217,6 @@ case "${1:-}" in
     restore) restore_data ;;
     speedtest)
         ui_header "SPEEDTEST (Cloudflare Edge)"
-        local ping_ms dl_bps ul_bps dl_mbps ul_mbps
         ping_ms=$(curl -s -o /dev/null -w "%{time_connect}" https://speed.cloudflare.com/__down?bytes=0 | awk '{printf "%.1f", $1 * 1000}')
         echo "  Ping     : ${ping_ms} ms"
         dl_bps=$(curl -s -o /dev/null -w "%{speed_download}" https://speed.cloudflare.com/__down?bytes=25000000)

@@ -62,7 +62,6 @@ SSH WS SSL       : 443
 OpenVPN TCP      : 443, 1194
 OpenVPN UDP      : 2200
 OpenVPN WS SSL   : 443 (/openvpn, /ovpn)
-Squid Proxy      : 3128
 BadVPN UDPGW     : 7100, 7200, 7300
 
 --- SSH WebSocket Payload ---

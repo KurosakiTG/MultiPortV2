@@ -17,7 +17,6 @@ show_running_services() {
     printf "  %-24s : %b\n" "SlowDNS Server (80)" "$(svc_badge server80)"
     printf "  %-24s : %b\n" "SlowDNS Server (443)" "$(svc_badge server443)"
     printf "  %-24s : %b\n" "SlowDNS Client" "$(svc_badge client)"
-    printf "  %-24s : %b\n" "Squid Proxy" "$(svc_badge squid)"
     printf "  %-24s : %b\n" "BadVPN 7100" "$(svc_badge badvpn@7100)"
     printf "  %-24s : %b\n" "BadVPN 7200" "$(svc_badge badvpn@7200)"
     printf "  %-24s : %b\n" "BadVPN 7300" "$(svc_badge badvpn@7300)"
@@ -54,7 +53,7 @@ restart_all_services() {
     systemctl daemon-reload
     local services=(
         ssh dropbear ws openvpn-server@server-tcp openvpn-server@server-udp
-        nginx haproxy xray squid server server80 server443 client
+        nginx haproxy xray server server80 server443 client
         badvpn@7100 badvpn@7200 badvpn@7300
         xray-limit@vless xray-limit@vmess xray-limit@trojan xray-limit@shadowsocks
         fail2ban cron
@@ -87,7 +86,7 @@ change_domain_ssl() {
     cat /etc/xray/xray.crt /etc/xray/xray.key >/etc/haproxy/xray.pem
     chmod 600 /etc/haproxy/xray.pem
 
-    sed -i "s/${old_domain}/${new_domain}/g" /etc/nginx/conf.d/xray.conf /etc/squid/squid.conf 2>/dev/null || true
+    sed -i "s/${old_domain}/${new_domain}/g" /etc/nginx/conf.d/xray.conf 2>/dev/null || true
     systemctl start haproxy nginx xray >/dev/null 2>&1 || true
     print_ok "Domain updated to ${new_domain} and SSL renewed."
     pause_menu

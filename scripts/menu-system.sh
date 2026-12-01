@@ -94,9 +94,42 @@ change_domain_ssl() {
 }
 
 configure_slowdns() {
-    ui_header "CONFIGURE SLOWDNS"
-    bash /usr/local/lib/multiv2/setup-slowdns.sh
-    pause_menu
+    while true; do
+        ui_header "SLOWDNS MANAGER"
+        echo "  Nameserver : $(get_ns)"
+        echo "  Public Key : $(get_pubkey)"
+        ui_line
+        echo -e "  ${GREEN}1.${NC} Reconfigure SlowDNS (NS / Cloudflare / Keys)"
+        echo -e "  ${GREEN}2.${NC} Set Custom SlowDNS Keys (Private & Public)"
+        echo -e "  ${GREEN}0.${NC} Back"
+        ui_line
+        read -rp "Select option [0-2]: " sopt
+        case "$sopt" in
+            1)
+                bash /usr/local/lib/multiv2/setup-slowdns.sh
+                pause_menu
+                ;;
+            2)
+                local priv pub
+                read -rp "Enter SlowDNS Private Key (hex): " priv
+                read -rp "Enter SlowDNS Public Key (hex): " pub
+                if [[ -z "$priv" || -z "$pub" ]]; then
+                    print_err "Both private and public keys are required."
+                else
+                    mkdir -p /etc/slowdns
+                    printf '%s\n' "$priv" >/etc/slowdns/server.key
+                    printf '%s\n' "$pub" >/etc/slowdns/server.pub
+                    chmod 600 /etc/slowdns/server.key
+                    chmod 644 /etc/slowdns/server.pub
+                    systemctl restart client server server80 server443 >/dev/null 2>&1 || true
+                    print_ok "Custom SlowDNS keys saved and SlowDNS services restarted."
+                fi
+                pause_menu
+                ;;
+            0|"") break ;;
+            *) print_warn "Invalid option."; sleep 1 ;;
+        esac
+    done
 }
 
 change_xray_version() {

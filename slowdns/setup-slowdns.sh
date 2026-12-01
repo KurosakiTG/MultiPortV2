@@ -77,6 +77,21 @@ install -m 755 /etc/slowdns/dnstt-server.tmp /etc/slowdns/dnstt-server
 install -m 755 /etc/slowdns/dnstt-client.tmp /etc/slowdns/dnstt-client
 rm -f /etc/slowdns/dnstt-server.tmp /etc/slowdns/dnstt-client.tmp
 
+if [[ -n "${SLOWDNS_PRIVKEY:-}" && -n "${SLOWDNS_PUBKEY:-}" ]]; then
+    printf '%s\n' "$SLOWDNS_PRIVKEY" >/etc/slowdns/server.key
+    printf '%s\n' "$SLOWDNS_PUBKEY" >/etc/slowdns/server.pub
+elif [[ -t 0 && "${MULTIV2_NONINTERACTIVE:-0}" != "1" ]]; then
+    read -rp "Use custom SlowDNS private/public key? [y/N]: " use_custom_key || use_custom_key="n"
+    if [[ "$use_custom_key" =~ ^[Yy]$ ]]; then
+        read -rp "Enter SlowDNS Private Key (hex): " custom_priv
+        read -rp "Enter SlowDNS Public Key (hex): " custom_pub
+        if [[ -n "$custom_priv" && -n "$custom_pub" ]]; then
+            printf '%s\n' "$custom_priv" >/etc/slowdns/server.key
+            printf '%s\n' "$custom_pub" >/etc/slowdns/server.pub
+        fi
+    fi
+fi
+
 if [[ ! -s /etc/slowdns/server.key || ! -s /etc/slowdns/server.pub ]]; then
     /etc/slowdns/dnstt-server -gen-key \
         -privkey-file /etc/slowdns/server.key \

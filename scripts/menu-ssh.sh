@@ -133,39 +133,52 @@ ssh_renew() {
 }
 
 ssh_check_logins() {
-    ui_header "SSH & OpenVPN Active Sessions"
+    ui_header "SSH & OpenVPN Active Users"
     local auth_logs
     if [[ -f /var/log/auth.log ]]; then
-        auth_logs=$(tail -n 1000 /var/log/auth.log 2>/dev/null)
+        auth_logs=$(tail -n 2000 /var/log/auth.log 2>/dev/null)
     elif [[ -f /var/log/secure ]]; then
-        auth_logs=$(tail -n 1000 /var/log/secure 2>/dev/null)
+        auth_logs=$(tail -n 2000 /var/log/secure 2>/dev/null)
     else
-        auth_logs=$(journalctl -u ssh -u sshd -u dropbear --no-pager -n 500 2>/dev/null || true)
+        auth_logs=$(journalctl -u ssh -u sshd -u dropbear --no-pager -n 1000 2>/dev/null || true)
     fi
 
-    echo -e "${BLUE}[Dropbear Sessions]${NC}"
+    declare -A counts=()
+    local pid line u
+
+    # Dropbear active PIDs
     while read -r pid; do
         [[ -n "$pid" ]] || continue
-        grep -E "dropbear\[${pid}\].*Password auth succeeded" <<<"$auth_logs" | tail -n1 || true
+        line=$(grep -E "dropbear\[${pid}\].*Password auth succeeded for" <<<"$auth_logs" | tail -n1 || true)
+        u=$(sed -n "s/.*Password auth succeeded for '\([^']*\)'.*/\1/p" <<<"$line")
+        [[ -n "$u" ]] && counts["$u"]=$(( ${counts["$u"]:-0} + 1 ))
     done < <(pgrep -x dropbear 2>/dev/null || true)
 
-    echo ""
-    echo -e "${BLUE}[OpenSSH Sessions]${NC}"
+    # OpenSSH active [priv] PIDs
     while read -r pid; do
         [[ -n "$pid" ]] || continue
-        grep -E "sshd\[${pid}\].*Accepted " <<<"$auth_logs" | tail -n1 || true
+        line=$(grep -E "sshd\[${pid}\].*Accepted " <<<"$auth_logs" | tail -n1 || true)
+        u=$(awk '{for(i=1;i<=NF;i++) if($i=="for"){print $(i+1); exit}}' <<<"$line")
+        [[ -n "$u" ]] && counts["$u"]=$(( ${counts["$u"]:-0} + 1 ))
     done < <(pgrep -f "sshd: .* \[priv\]" 2>/dev/null || true)
 
-    echo ""
-    echo -e "${BLUE}[OpenVPN TCP Clients]${NC}"
-    if [[ -f /var/log/openvpn-tcp-status.log ]]; then
-        grep "^CLIENT_LIST," /var/log/openvpn-tcp-status.log | cut -d',' -f2,3,8 | tr ',' '\t' || true
-    fi
+    # OpenVPN TCP & UDP active clients
+    for status_log in /var/log/openvpn-tcp-status.log /var/log/openvpn-udp-status.log; do
+        if [[ -f "$status_log" ]]; then
+            while read -r u; do
+                [[ -n "$u" ]] && counts["$u"]=$(( ${counts["$u"]:-0} + 1 ))
+            done < <(grep "^CLIENT_LIST," "$status_log" 2>/dev/null | cut -d',' -f2 || true)
+        fi
+    done
 
-    echo ""
-    echo -e "${BLUE}[OpenVPN UDP Clients]${NC}"
-    if [[ -f /var/log/openvpn-udp-status.log ]]; then
-        grep "^CLIENT_LIST," /var/log/openvpn-udp-status.log | cut -d',' -f2,3,8 | tr ',' '\t' || true
+    if [[ ${#counts[@]} -eq 0 ]]; then
+        echo "  No users currently online."
+    else
+        printf "  %-24s %s\n" "USERNAME" "CONNECTIONS"
+        ui_line
+        for u in "${!counts[@]}"; do
+            printf "  %-24s %s\n" "$u" "${counts[$u]}"
+        done | sort
     fi
     pause_menu
 }

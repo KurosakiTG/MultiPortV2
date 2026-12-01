@@ -43,35 +43,50 @@ while true; do
     printf "  ${BLUE}Accounts:${NC} SSH:%s | VMess:%s | VLESS:%s | Trojan:%s | SS:%s\n" \
         "$c_ssh" "$c_vmess" "$c_vless" "$c_trojan" "$c_ss"
     ui_line
-    echo -e "  ${GREEN} 1.${NC} SSH / OpenVPN Manager    ${GREEN} 8.${NC} Change Domain / SSL"
-    echo -e "  ${GREEN} 2.${NC} VLESS Manager (WS/gRPC/XHTTP) ${GREEN} 9.${NC} Configure SlowDNS"
-    echo -e "  ${GREEN} 3.${NC} VMess Manager (WS/gRPC/XHTTP) ${GREEN}10.${NC} Update Xray Core"
-    echo -e "  ${GREEN} 4.${NC} Trojan Manager (WS/gRPC/XHTTP)${GREEN}11.${NC} Enable TCP BBR"
-    echo -e "  ${GREEN} 5.${NC} Shadowsocks Manager      ${GREEN}12.${NC} Speedtest"
-    echo -e "  ${GREEN} 6.${NC} Running Services Status  ${GREEN}13.${NC} Clean Logs & Expire"
-    echo -e "  ${GREEN} 7.${NC} Port & Protocol Info     ${GREEN}14.${NC} Backup Data"
-    echo -e "  ${GREEN}15.${NC} Restart All Services     ${GREEN}16.${NC} Restore Data"
-    echo -e "  ${GREEN}17.${NC} Reboot Server            ${GREEN} 0.${NC} Exit"
+    echo -e "  ${GREEN} 1.${NC} SSH / OpenVPN Manager    ${GREEN} 6.${NC} Change Domain / SSL"
+    echo -e "  ${GREEN} 2.${NC} Xray Panel (VLESS/VMess) ${GREEN} 7.${NC} Configure SlowDNS"
+    echo -e "  ${GREEN} 3.${NC} Running Services Status  ${GREEN} 8.${NC} Update Xray Core"
+    echo -e "  ${GREEN} 4.${NC} Port & Protocol Info     ${GREEN} 9.${NC} Enable TCP BBR"
+    echo -e "  ${GREEN} 5.${NC} Restart All Services     ${GREEN}10.${NC} Speedtest"
+    echo -e "  ${GREEN}11.${NC} Clean Logs & Expire      ${GREEN}12.${NC} Backup Data"
+    echo -e "  ${GREEN}13.${NC} Restore Data             ${GREEN}14.${NC} Reboot Server"
+    echo -e "  ${GREEN} 0.${NC} Exit"
     ui_line
-    read -rp "Select option [0-17]: " choice
+    read -rp "Select option [0-14]: " choice
     case "$choice" in
         1) /usr/local/lib/multiv2/menu-ssh.sh ;;
-        2) /usr/local/lib/multiv2/menu-xray.sh vless ;;
-        3) /usr/local/lib/multiv2/menu-xray.sh vmess ;;
-        4) /usr/local/lib/multiv2/menu-xray.sh trojan ;;
-        5) /usr/local/lib/multiv2/menu-xray.sh shadowsocks ;;
-        6) /usr/local/lib/multiv2/menu-system.sh status ;;
-        7) /usr/local/lib/multiv2/menu-system.sh ports ;;
-        8) /usr/local/lib/multiv2/menu-system.sh domain ;;
-        9) /usr/local/lib/multiv2/menu-system.sh slowdns ;;
-        10) /usr/local/lib/multiv2/menu-system.sh xrayver ;;
-        11) /usr/local/lib/multiv2/menu-system.sh bbr ;;
-        12) /usr/local/lib/multiv2/menu-system.sh speedtest ;;
-        13) /usr/local/lib/multiv2/menu-system.sh clean ;;
-        14) /usr/local/lib/multiv2/menu-system.sh backup ;;
-        15) /usr/local/lib/multiv2/menu-system.sh restart ;;
-        16) /usr/local/lib/multiv2/menu-system.sh restore ;;
-        17) /usr/local/lib/multiv2/menu-system.sh reboot ;;
+        2)
+            while true; do
+                ui_header "XRAY PANEL"
+                echo -e "  ${GREEN}1.${NC} VLESS Manager (WS / gRPC / XHTTP)"
+                echo -e "  ${GREEN}2.${NC} VMess Manager (WS / gRPC / XHTTP)"
+                echo -e "  ${GREEN}3.${NC} Trojan Manager (WS / gRPC / XHTTP)"
+                echo -e "  ${GREEN}4.${NC} Shadowsocks Manager (WS / gRPC)"
+                echo -e "  ${GREEN}0.${NC} Back to Main Menu"
+                ui_line
+                read -rp "Select option [0-4]: " xopt
+                case "$xopt" in
+                    1) /usr/local/lib/multiv2/menu-xray.sh vless ;;
+                    2) /usr/local/lib/multiv2/menu-xray.sh vmess ;;
+                    3) /usr/local/lib/multiv2/menu-xray.sh trojan ;;
+                    4) /usr/local/lib/multiv2/menu-xray.sh shadowsocks ;;
+                    0|"") break ;;
+                    *) print_warn "Invalid option."; sleep 1 ;;
+                esac
+            done
+            ;;
+        3) /usr/local/lib/multiv2/menu-system.sh status ;;
+        4) /usr/local/lib/multiv2/menu-system.sh ports ;;
+        5) /usr/local/lib/multiv2/menu-system.sh restart ;;
+        6) /usr/local/lib/multiv2/menu-system.sh domain ;;
+        7) /usr/local/lib/multiv2/menu-system.sh slowdns ;;
+        8) /usr/local/lib/multiv2/menu-system.sh xrayver ;;
+        9) /usr/local/lib/multiv2/menu-system.sh bbr ;;
+        10) /usr/local/lib/multiv2/menu-system.sh speedtest ;;
+        11) /usr/local/lib/multiv2/menu-system.sh clean ;;
+        12) /usr/local/lib/multiv2/menu-system.sh backup ;;
+        13) /usr/local/lib/multiv2/menu-system.sh restore ;;
+        14) /usr/local/lib/multiv2/menu-system.sh reboot ;;
         0) clear; exit 0 ;;
         *) print_warn "Invalid option."; sleep 1 ;;
     esac

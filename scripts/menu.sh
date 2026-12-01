@@ -12,7 +12,13 @@ count_db() {
 }
 
 get_cpu_usage() {
-    top -bn1 2>/dev/null | awk '/Cpu/{for(i=1;i<=NF;i++) if($i ~ /^id/){printf "%.1f%%", 100 - $(i-1); exit}}' || echo "0.0%"
+    local idle
+    idle=$(top -bn1 2>/dev/null | grep -oP '[0-9.]+(?=%?\s*id)' | head -n1 || true)
+    if [[ -n "$idle" ]]; then
+        awk -v id="$idle" 'BEGIN {printf "%.1f%%", 100 - id}'
+    else
+        echo "0.0%"
+    fi
 }
 
 get_vnstat_usage() {
@@ -47,32 +53,43 @@ while true; do
     c_trojan=$(count_db "${MULTIV2_DB_DIR}/trojan.db")
     c_ss=$(count_db "${MULTIV2_DB_DIR}/shadowsocks.db")
 
-    echo -e "${YELLOW}╔══════════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${YELLOW}║${NC}         ${GREEN}Kurosaki MultiPortV2 Tunnel & Xray Manager${NC}           ${YELLOW}║${NC}"
-    echo -e "${YELLOW}╠══════════════════════════════════════════════════════════════╣${NC}"
-    printf "${YELLOW}║${NC}  ${BLUE}%-13s${NC} : %-44s ${YELLOW}║${NC}\n" "System OS" "${os_name:0:44}"
-    printf "${YELLOW}║${NC}  ${BLUE}%-13s${NC} : %-44s ${YELLOW}║${NC}\n" "Kernel" "$(uname -r)"
-    printf "${YELLOW}║${NC}  ${BLUE}%-13s${NC} : %-44s ${YELLOW}║${NC}\n" "CPU" "${cores} Cores (${cpu_pct} used)"
-    printf "${YELLOW}║${NC}  ${BLUE}%-13s${NC} : %-44s ${YELLOW}║${NC}\n" "Memory" "${ram_used} MB / ${ram_total} MB"
-    printf "${YELLOW}║${NC}  ${BLUE}%-13s${NC} : %-44s ${YELLOW}║${NC}\n" "Uptime" "${uptime_str:0:44}"
-    echo -e "${YELLOW}╠══════════════════════════════════════════════════════════════╣${NC}"
-    printf "${YELLOW}║${NC}  ${BLUE}%-13s${NC} : %-44s ${YELLOW}║${NC}\n" "Public IP" "$ip"
-    printf "${YELLOW}║${NC}  ${BLUE}%-13s${NC} : %-44s ${YELLOW}║${NC}\n" "Domain" "${domain:0:44}"
-    printf "${YELLOW}║${NC}  ${BLUE}%-13s${NC} : %-44s ${YELLOW}║${NC}\n" "SlowDNS NS" "${ns:0:44}"
-    printf "${YELLOW}║${NC}  ${BLUE}%-13s${NC} : %-44s ${YELLOW}║${NC}\n" "Bandwidth" "Today: ${bw_today} | Month: ${bw_month}"
-    echo -e "${YELLOW}╠══════════════════════════════════════════════════════════════╣${NC}"
-    printf "${YELLOW}║${NC}  ${GREEN}Accounts${NC} : SSH:%-3s  VMess:%-3s  VLESS:%-3s  Trojan:%-3s  SS:%-3s   ${YELLOW}║${NC}\n" \
+    echo -e "${BLUE}┌──────────────────────────────────────────────────────────────┐${NC}"
+    echo -e "${BLUE}│${NC}        ${GREEN}Kurosaki MultiPortV2${NC} ${WHITE}•${NC} ${YELLOW}Tunnel & Xray Manager${NC}          ${BLUE}│${NC}"
+    echo -e "${BLUE}└──────────────────────────────────────────────────────────────┘${NC}"
+
+    echo -e "  ${YELLOW}SYSTEM${NC}"
+    printf "    ${GRAY}%-12s${NC} : %s\n" "OS" "${os_name}"
+    printf "    ${GRAY}%-12s${NC} : %s\n" "Kernel" "$(uname -r)"
+    printf "    ${GRAY}%-12s${NC} : %s Cores (%s)\n" "CPU" "${cores}" "${cpu_pct}"
+    printf "    ${GRAY}%-12s${NC} : %s / %s MB\n" "Memory" "${ram_used}" "${ram_total}"
+    printf "    ${GRAY}%-12s${NC} : %s\n" "Uptime" "${uptime_str}"
+
+    echo ""
+    echo -e "  ${YELLOW}NETWORK${NC}"
+    printf "    ${GRAY}%-12s${NC} : %s\n" "Public IP" "$ip"
+    printf "    ${GRAY}%-12s${NC} : %s\n" "Domain" "$domain"
+    printf "    ${GRAY}%-12s${NC} : %s\n" "SlowDNS NS" "$ns"
+    printf "    ${GRAY}%-12s${NC} : %s / %s (Today / Month)\n" "Bandwidth" "$bw_today" "$bw_month"
+
+    echo ""
+    echo -e "  ${YELLOW}ACCOUNTS${NC}"
+    printf "    SSH: ${GREEN}%-3s${NC}  VMess: ${GREEN}%-3s${NC}  VLESS: ${GREEN}%-3s${NC}  Trojan: ${GREEN}%-3s${NC}  SS: ${GREEN}%-3s${NC}\n" \
         "$c_ssh" "$c_vmess" "$c_vless" "$c_trojan" "$c_ss"
-    echo -e "${YELLOW}╠══════════════════════════════════════════════════════════════╣${NC}"
-    echo -e "${YELLOW}║${NC}  ${GREEN}[01]${NC} SSH / OpenVPN Manager     ${GREEN}[08]${NC} Update Xray Core         ${YELLOW}║${NC}"
-    echo -e "${YELLOW}║${NC}  ${GREEN}[02]${NC} Xray Panel (V2Ray/XHTTP)  ${GREEN}[09]${NC} Enable TCP BBR           ${YELLOW}║${NC}"
-    echo -e "${YELLOW}║${NC}  ${GREEN}[03]${NC} Running Services Status   ${GREEN}[10]${NC} Speedtest                ${YELLOW}║${NC}"
-    echo -e "${YELLOW}║${NC}  ${GREEN}[04]${NC} Port & Protocol Info      ${GREEN}[11]${NC} Clean Logs & Expire      ${YELLOW}║${NC}"
-    echo -e "${YELLOW}║${NC}  ${GREEN}[05]${NC} Restart All Services      ${GREEN}[12]${NC} Backup Data              ${YELLOW}║${NC}"
-    echo -e "${YELLOW}║${NC}  ${GREEN}[06]${NC} Change Domain / SSL       ${GREEN}[13]${NC} Restore Data             ${YELLOW}║${NC}"
-    echo -e "${YELLOW}║${NC}  ${GREEN}[07]${NC} Configure SlowDNS         ${GREEN}[14]${NC} Reboot Server            ${YELLOW}║${NC}"
-    echo -e "${YELLOW}║${NC}  ${RED}[00]${NC} Exit                                                  ${YELLOW}║${NC}"
-    echo -e "${YELLOW}╚══════════════════════════════════════════════════════════════╝${NC}"
+
+    echo ""
+    echo -e "  ${YELLOW}TUNNEL & XRAY${NC}"
+    echo -e "    ${GREEN}[01]${NC} SSH / OpenVPN Manager      ${GREEN}[02]${NC} Xray Panel (V2Ray/XHTTP)"
+
+    echo ""
+    echo -e "  ${YELLOW}SERVER & TOOLS${NC}"
+    echo -e "    ${GREEN}[03]${NC} Services Status            ${GREEN}[09]${NC} Enable TCP BBR"
+    echo -e "    ${GREEN}[04]${NC} Ports & Protocols          ${GREEN}[10]${NC} Speedtest"
+    echo -e "    ${GREEN}[05]${NC} Restart All Services       ${GREEN}[11]${NC} Clean Logs & Expire"
+    echo -e "    ${GREEN}[06]${NC} Change Domain / SSL        ${GREEN}[12]${NC} Backup Data"
+    echo -e "    ${GREEN}[07]${NC} SlowDNS Manager            ${GREEN}[13]${NC} Restore Data"
+    echo -e "    ${GREEN}[08]${NC} Update Xray Core           ${GREEN}[14]${NC} Reboot Server"
+    echo -e "    ${RED}[00]${NC} Exit"
+    echo -e "${BLUE}────────────────────────────────────────────────────────────────${NC}"
     read -rp "  Select option [0-14]: " choice
     case "$choice" in
         1|01) /usr/local/lib/multiv2/menu-ssh.sh ;;

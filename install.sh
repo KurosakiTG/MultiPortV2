@@ -116,6 +116,8 @@ net.ipv6.conf.default.disable_ipv6 = 1
 net.netfilter.nf_conntrack_max = 262144
 net.netfilter.nf_conntrack_tcp_timeout_established = 86400
 net.netfilter.nf_conntrack_tcp_timeout_time_wait = 30
+net.core.rmem_max = 16777216
+net.core.wmem_max = 16777216
 EOF
     modprobe nf_conntrack >/dev/null 2>&1 || true
     sysctl --system >/dev/null 2>&1 || true

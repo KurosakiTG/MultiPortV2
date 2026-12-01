@@ -1,0 +1,204 @@
+#!/bin/bash
+# SSH & OpenVPN Manager for MultiPortV2
+
+source /usr/local/lib/multiv2/common.sh
+
+SSH_DB="${MULTIV2_DB_DIR}/ssh.db"
+
+ssh_create() {
+    ui_header "Create SSH / OpenVPN Account"
+    local user pass days exp domain ip ns pub
+    while true; do
+        read -rp "Username (a-zA-Z0-9_): " user
+        [[ -n "$user" ]] || return 0
+        if [[ ! "$user" =~ ^[a-zA-Z0-9_]+$ ]]; then
+            print_err "Invalid username."
+            continue
+        fi
+        if getent passwd "$user" >/dev/null 2>&1; then
+            print_err "System user '$user' already exists."
+            continue
+        fi
+        break
+    done
+
+    read -rp "Password: " pass
+    [[ -n "$pass" ]] || { print_err "Password cannot be empty."; pause_menu; return 0; }
+    read -rp "Validity (days) [30]: " days
+    days="${days:-30}"
+    [[ "$days" =~ ^[0-9]+$ ]] || days=30
+
+    exp=$(date -d "+${days} days" +"%Y-%m-%d")
+    useradd -e "$exp" -s /bin/false -M "$user"
+    printf '%s:%s\n' "$user" "$pass" | chpasswd
+
+    mkdir -p "$MULTIV2_DB_DIR" /var/www/html
+    touch "$SSH_DB"
+    sed -i "/^### ${user} /d" "$SSH_DB"
+    echo "### ${user} ${exp}" >>"$SSH_DB"
+
+    domain=$(get_domain)
+    ip=$(get_ip)
+    ns=$(get_ns)
+    pub=$(get_pubkey)
+
+    cat >"/var/www/html/ssh-${user}.txt" <<EOF
+====================================================================
+                MultiPortV2 - SSH / OpenVPN Account
+====================================================================
+Username         : ${user}
+Password         : ${pass}
+Expires          : ${exp}
+IP Address       : ${ip}
+Domain           : ${domain}
+SlowDNS Host     : ${ns}
+SlowDNS Key      : ${pub}
+
+--- Ports ---
+OpenSSH          : 22, 99, 169, 2269, 3369, 443
+Dropbear         : 83, 109
+SSH WebSocket    : 80, 8080, 2086
+SSH WS SSL       : 443
+OpenVPN TCP      : 443, 1194
+OpenVPN UDP      : 2200
+OpenVPN WS SSL   : 443 (/openvpn, /ovpn)
+Squid Proxy      : 3128
+BadVPN UDPGW     : 7100, 7200, 7300
+
+--- SSH WebSocket Payload ---
+GET / HTTP/1.1[crlf]Host: ${domain}[crlf]Upgrade: websocket[crlf]Connection: Upgrade[crlf]Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==[crlf]Sec-WebSocket-Version: 13[crlf][crlf]
+
+--- OpenVPN Profiles ---
+TCP              : https://${domain}:81/${domain}-tcp.ovpn
+UDP              : https://${domain}:81/${domain}-udp.ovpn
+WS SSL           : https://${domain}:81/${domain}-ws-ssl.ovpn
+SSL              : https://${domain}:81/${domain}-ssl.ovpn
+EOF
+
+    send_telegram "<b>MultiPortV2 SSH Created</b>%0AUser: <code>${user}</code>%0AExpires: <code>${exp}</code>"
+    ui_header "SSH / OpenVPN Account Created"
+    cat "/var/www/html/ssh-${user}.txt"
+    echo ""
+    echo -e "Config URL: https://${domain}:81/ssh-${user}.txt"
+    pause_menu
+}
+
+ssh_delete() {
+    ui_header "Delete SSH / OpenVPN Account"
+    if [[ -f "$SSH_DB" ]] && grep -q "^### " "$SSH_DB"; then
+        grep "^### " "$SSH_DB" | awk '{printf "  %-18s exp: %s\n", $2, $3}'
+        echo ""
+    fi
+    local user
+    read -rp "Username to delete (blank to cancel): " user
+    [[ -n "$user" ]] || return 0
+    if getent passwd "$user" >/dev/null 2>&1; then
+        pkill -u "$user" >/dev/null 2>&1 || true
+        userdel -f "$user" >/dev/null 2>&1 || true
+        [[ -f "$SSH_DB" ]] && sed -i "/^### ${user} /d" "$SSH_DB"
+        rm -f "/var/www/html/ssh-${user}.txt"
+        print_ok "User '${user}' deleted."
+    else
+        print_err "User '${user}' does not exist."
+    fi
+    pause_menu
+}
+
+ssh_renew() {
+    ui_header "Renew SSH / OpenVPN Account"
+    if [[ -f "$SSH_DB" ]] && grep -q "^### " "$SSH_DB"; then
+        grep "^### " "$SSH_DB" | awk '{printf "  %-18s exp: %s\n", $2, $3}'
+        echo ""
+    fi
+    local user days new_exp
+    read -rp "Username to renew (blank to cancel): " user
+    [[ -n "$user" ]] || return 0
+    if ! getent passwd "$user" >/dev/null 2>&1; then
+        print_err "User '${user}' does not exist."
+        pause_menu
+        return 0
+    fi
+    read -rp "Extend days [30]: " days
+    days="${days:-30}"
+    [[ "$days" =~ ^[0-9]+$ ]] || days=30
+    new_exp=$(date -d "+${days} days" +"%Y-%m-%d")
+    passwd -u "$user" >/dev/null 2>&1 || true
+    usermod -e "$new_exp" "$user"
+    mkdir -p "$MULTIV2_DB_DIR"
+    touch "$SSH_DB"
+    sed -i "/^### ${user} /d" "$SSH_DB"
+    echo "### ${user} ${new_exp}" >>"$SSH_DB"
+    print_ok "Renewed '${user}' until ${new_exp}."
+    pause_menu
+}
+
+ssh_check_logins() {
+    ui_header "SSH & OpenVPN Active Sessions"
+    local auth_logs
+    if [[ -f /var/log/auth.log ]]; then
+        auth_logs=$(tail -n 1000 /var/log/auth.log 2>/dev/null)
+    elif [[ -f /var/log/secure ]]; then
+        auth_logs=$(tail -n 1000 /var/log/secure 2>/dev/null)
+    else
+        auth_logs=$(journalctl -u ssh -u sshd -u dropbear --no-pager -n 500 2>/dev/null || true)
+    fi
+
+    echo -e "${BLUE}[Dropbear Sessions]${NC}"
+    while read -r pid; do
+        [[ -n "$pid" ]] || continue
+        grep -E "dropbear\[${pid}\].*Password auth succeeded" <<<"$auth_logs" | tail -n1 || true
+    done < <(pgrep -x dropbear 2>/dev/null || true)
+
+    echo ""
+    echo -e "${BLUE}[OpenSSH Sessions]${NC}"
+    while read -r pid; do
+        [[ -n "$pid" ]] || continue
+        grep -E "sshd\[${pid}\].*Accepted " <<<"$auth_logs" | tail -n1 || true
+    done < <(pgrep -f "sshd: .* \[priv\]" 2>/dev/null || true)
+
+    echo ""
+    echo -e "${BLUE}[OpenVPN TCP Clients]${NC}"
+    if [[ -f /var/log/openvpn-tcp-status.log ]]; then
+        grep "^CLIENT_LIST," /var/log/openvpn-tcp-status.log | cut -d',' -f2,3,8 | tr ',' '\t' || true
+    fi
+
+    echo ""
+    echo -e "${BLUE}[OpenVPN UDP Clients]${NC}"
+    if [[ -f /var/log/openvpn-udp-status.log ]]; then
+        grep "^CLIENT_LIST," /var/log/openvpn-udp-status.log | cut -d',' -f2,3,8 | tr ',' '\t' || true
+    fi
+    pause_menu
+}
+
+ssh_list() {
+    ui_header "SSH / OpenVPN User List"
+    if [[ -f "$SSH_DB" ]] && grep -q "^### " "$SSH_DB"; then
+        printf "  %-20s %-12s\n" "USERNAME" "EXPIRES"
+        ui_line
+        grep "^### " "$SSH_DB" | awk '{printf "  %-20s %-12s\n", $2, $3}'
+    else
+        echo "No managed SSH accounts found."
+    fi
+    pause_menu
+}
+
+while true; do
+    ui_header "SSH & OPENVPN MANAGER"
+    echo -e "  ${GREEN}1.${NC} Create SSH / OpenVPN Account"
+    echo -e "  ${GREEN}2.${NC} Delete SSH / OpenVPN Account"
+    echo -e "  ${GREEN}3.${NC} Renew SSH / OpenVPN Account"
+    echo -e "  ${GREEN}4.${NC} Check Active SSH / OpenVPN Logins"
+    echo -e "  ${GREEN}5.${NC} List SSH / OpenVPN Accounts"
+    echo -e "  ${GREEN}0.${NC} Back to Main Menu"
+    ui_line
+    read -rp "Select option [0-5]: " opt
+    case "$opt" in
+        1) ssh_create ;;
+        2) ssh_delete ;;
+        3) ssh_renew ;;
+        4) ssh_check_logins ;;
+        5) ssh_list ;;
+        0|"") break ;;
+        *) print_warn "Invalid selection."; sleep 1 ;;
+    esac
+done

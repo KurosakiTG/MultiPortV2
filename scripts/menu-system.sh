@@ -1,0 +1,188 @@
+#!/bin/bash
+# System & Service Tools for MultiPortV2
+
+source /usr/local/lib/multiv2/common.sh
+
+show_running_services() {
+    ui_header "RUNNING SERVICES STATUS"
+    printf "  %-24s : %b\n" "OpenSSH" "$(svc_badge ssh)"
+    printf "  %-24s : %b\n" "Dropbear" "$(svc_badge dropbear)"
+    printf "  %-24s : %b\n" "WebSocket Bridge" "$(svc_badge ws)"
+    printf "  %-24s : %b\n" "OpenVPN TCP" "$(svc_badge openvpn-server@server-tcp)"
+    printf "  %-24s : %b\n" "OpenVPN UDP" "$(svc_badge openvpn-server@server-udp)"
+    printf "  %-24s : %b\n" "Nginx Webserver" "$(svc_badge nginx)"
+    printf "  %-24s : %b\n" "HAProxy Loadbalancer" "$(svc_badge haproxy)"
+    printf "  %-24s : %b\n" "Xray Core" "$(svc_badge xray)"
+    printf "  %-24s : %b\n" "SlowDNS Server (5300)" "$(svc_badge server)"
+    printf "  %-24s : %b\n" "SlowDNS Server (80)" "$(svc_badge server80)"
+    printf "  %-24s : %b\n" "SlowDNS Server (443)" "$(svc_badge server443)"
+    printf "  %-24s : %b\n" "SlowDNS Client" "$(svc_badge client)"
+    printf "  %-24s : %b\n" "Squid Proxy" "$(svc_badge squid)"
+    printf "  %-24s : %b\n" "BadVPN 7100" "$(svc_badge badvpn@7100)"
+    printf "  %-24s : %b\n" "BadVPN 7200" "$(svc_badge badvpn@7200)"
+    printf "  %-24s : %b\n" "BadVPN 7300" "$(svc_badge badvpn@7300)"
+    printf "  %-24s : %b\n" "Fail2ban" "$(svc_badge fail2ban)"
+    printf "  %-24s : %b\n" "Netfilter Persistent" "$(svc_badge netfilter-persistent)"
+    ui_line
+    pause_menu
+}
+
+show_ports_info() {
+    ui_header "SERVICE & PORT INFO"
+    cat <<'EOF'
+  OpenSSH                   : 22, 99, 169, 2269, 3369, 443
+  Dropbear                  : 83, 109
+  SSH WebSocket (WS / WSS)  : 80, 8080, 2086, 443
+  OpenVPN TCP / UDP         : 443, 1194 (TCP) | 2200 (UDP)
+  OpenVPN WebSocket SSL     : 443 (/openvpn, /ovpn)
+  HAProxy Mux               : 80, 8080, 2086, 443
+  Nginx Internal / Download : 18020, 18021, 10030, 10040 | 81 (HTTPS)
+  SlowDNS (dnstt)           : 53 (->5300), 80, 443 (UDP) | 88 (client)
+  Xray VLESS (WS/gRPC/XHTTP): 443 (TLS), 80 (WS/XHTTP)
+  Xray VMess (WS/gRPC/XHTTP): 443 (TLS), 80 (WS/XHTTP)
+  Xray Trojan(WS/gRPC/XHTTP): 443 (TLS)
+  Xray Shadowsocks (WS/gRPC): 443 (TLS), 80 (WS)
+  Squid Proxy               : 3128
+  BadVPN UDPGW              : 7100, 7200, 7300
+EOF
+    ui_line
+    pause_menu
+}
+
+restart_all_services() {
+    ui_header "RESTARTING ALL SERVICES"
+    systemctl daemon-reload
+    local services=(
+        ssh dropbear ws openvpn-server@server-tcp openvpn-server@server-udp
+        nginx haproxy xray squid server server80 server443 client
+        badvpn@7100 badvpn@7200 badvpn@7300
+        xray-limit@vless xray-limit@vmess xray-limit@trojan xray-limit@shadowsocks
+        fail2ban cron
+    )
+    for svc in "${services[@]}"; do
+        if systemctl list-unit-files "${svc}.service" >/dev/null 2>&1 || systemctl status "$svc" >/dev/null 2>&1; then
+            systemctl restart "$svc" >/dev/null 2>&1 && print_ok "Restarted $svc" || print_warn "Skipped/failed $svc"
+        fi
+    done
+    pause_menu
+}
+
+change_domain_ssl() {
+    ui_header "CHANGE DOMAIN & RENEW SSL"
+    local old_domain new_domain
+    old_domain=$(get_domain)
+    echo "Current domain: ${old_domain}"
+    read -rp "New domain (blank to cancel): " new_domain
+    [[ -n "$new_domain" ]] || return 0
+
+    echo "$new_domain" >/root/domain
+    echo "$new_domain" >/etc/xray/domain
+
+    systemctl stop nginx haproxy >/dev/null 2>&1 || true
+    /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt
+    /root/.acme.sh/acme.sh --issue -d "$new_domain" --standalone -k ec-256 --force
+    /root/.acme.sh/acme.sh --installcert -d "$new_domain" \
+        --fullchainpath /etc/xray/xray.crt --keypath /etc/xray/xray.key --ecc
+    chmod 644 /etc/xray/xray.crt /etc/xray/xray.key
+    cat /etc/xray/xray.crt /etc/xray/xray.key >/etc/haproxy/xray.pem
+    chmod 600 /etc/haproxy/xray.pem
+
+    sed -i "s/${old_domain}/${new_domain}/g" /etc/nginx/conf.d/xray.conf /etc/squid/squid.conf 2>/dev/null || true
+    systemctl start haproxy nginx xray >/dev/null 2>&1 || true
+    print_ok "Domain updated to ${new_domain} and SSL renewed."
+    pause_menu
+}
+
+configure_slowdns() {
+    ui_header "CONFIGURE SLOWDNS"
+    bash /usr/local/lib/multiv2/setup-slowdns.sh
+    pause_menu
+}
+
+change_xray_version() {
+    ui_header "UPDATE / SWITCH XRAY CORE"
+    local cur_ver target_ver tmp_dir url
+    cur_ver=$("$XRAY_BIN" version 2>/dev/null | head -n1 || echo "unknown")
+    echo "Installed: ${cur_ver}"
+    read -rp "Target tag (e.g. v26.11.9 or 'latest') [latest]: " target_ver
+    target_ver="${target_ver:-latest}"
+    if [[ "$target_ver" == "latest" ]]; then
+        target_ver=$(curl -fsSL https://api.github.com/repos/XTLS/Xray-core/releases/latest | jq -r '.tag_name')
+    fi
+    tmp_dir=$(mktemp -d /tmp/xray-upd.XXXXXX)
+    url="https://github.com/XTLS/Xray-core/releases/download/${target_ver}/Xray-linux-64.zip"
+    if curl -fsSL "$url" -o "${tmp_dir}/xray.zip"; then
+        unzip -qo "${tmp_dir}/xray.zip" -d "$tmp_dir"
+        install -m 755 "${tmp_dir}/xray" "$XRAY_BIN"
+        install -m 644 "${tmp_dir}/geoip.dat" /usr/local/share/xray/geoip.dat
+        install -m 644 "${tmp_dir}/geosite.dat" /usr/local/share/xray/geosite.dat
+        systemctl restart xray
+        print_ok "Updated Xray to ${target_ver}."
+    else
+        print_err "Failed to download Xray ${target_ver}."
+    fi
+    rm -rf "$tmp_dir"
+    pause_menu
+}
+
+enable_bbr() {
+    ui_header "ENABLE BBR CONGESTION CONTROL"
+    cat >/etc/sysctl.d/98-bbr.conf <<'EOF'
+net.core.default_qdisc = fq
+net.ipv4.tcp_congestion_control = bbr
+EOF
+    sysctl --system >/dev/null 2>&1 || true
+    echo "Current congestion control: $(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null || echo unknown)"
+    pause_menu
+}
+
+clean_logs() {
+    ui_header "CLEAN LOGS & RUN EXPIRY CHECK"
+    : >/var/log/xray/access.log
+    : >/var/log/xray/error.log
+    : >/var/log/nginx/access.log
+    : >/var/log/nginx/error.log
+    /usr/local/sbin/xp || true
+    print_ok "Logs truncated and expired accounts cleaned."
+    pause_menu
+}
+
+backup_data() {
+    ui_header "BACKUP MULTIV2 DATA"
+    local ts out
+    ts=$(date +%Y%m%d-%H%M%S)
+    out="/root/multiv2-backup-${ts}.tar.gz"
+    tar -czf "$out" /etc/xray/config.json /etc/xray/domain /etc/multiv2 /etc/slowdns /etc/passwd /etc/shadow /etc/group /var/www/html 2>/dev/null
+    print_ok "Backup saved to: ${out}"
+    pause_menu
+}
+
+restore_data() {
+    ui_header "RESTORE MULTIV2 DATA"
+    local path
+    read -rp "Path to backup .tar.gz file: " path
+    if [[ -f "$path" ]]; then
+        tar -xzf "$path" -C /
+        systemctl restart xray nginx haproxy >/dev/null 2>&1 || true
+        print_ok "Restore completed."
+    else
+        print_err "File not found: $path"
+    fi
+    pause_menu
+}
+
+case "${1:-}" in
+    status) show_running_services ;;
+    ports) show_ports_info ;;
+    restart) restart_all_services ;;
+    domain) change_domain_ssl ;;
+    slowdns) configure_slowdns ;;
+    xrayver) change_xray_version ;;
+    bbr) enable_bbr ;;
+    clean) clean_logs ;;
+    backup) backup_data ;;
+    restore) restore_data ;;
+    speedtest) ui_header "SPEEDTEST"; /usr/local/sbin/speedtest; pause_menu ;;
+    reboot) read -rp "Reboot server now? [y/N]: " ans; [[ "$ans" =~ ^[Yy]$ ]] && reboot ;;
+    *) echo "Usage: $0 {status|ports|restart|domain|slowdns|xrayver|bbr|clean|backup|restore|speedtest|reboot}" ;;
+esac

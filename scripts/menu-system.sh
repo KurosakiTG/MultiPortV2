@@ -215,7 +215,15 @@ case "${1:-}" in
     clean) clean_logs ;;
     backup) backup_data ;;
     restore) restore_data ;;
-    speedtest) ui_header "SPEEDTEST"; /usr/local/sbin/speedtest; pause_menu ;;
+    speedtest)
+        ui_header "SPEEDTEST"
+        if command -v python3 >/dev/null 2>&1; then
+            curl -fsSL --max-time 15 https://raw.githubusercontent.com/sivel/speedtest-cli/master/speedtest.py | python3 - --secure || /usr/local/sbin/speedtest || true
+        else
+            /usr/local/sbin/speedtest || true
+        fi
+        pause_menu
+        ;;
     reboot) read -rp "Reboot server now? [y/N]: " ans; [[ "$ans" =~ ^[Yy]$ ]] && reboot ;;
     *) echo "Usage: $0 {status|ports|restart|domain|slowdns|xrayver|bbr|clean|backup|restore|speedtest|reboot}" ;;
 esac

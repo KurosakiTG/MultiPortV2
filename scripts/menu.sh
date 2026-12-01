@@ -30,7 +30,7 @@ while true; do
     c_ss=$(count_db "${MULTIV2_DB_DIR}/shadowsocks.db")
 
     ui_line
-    echo -e "          ${GREEN}MultiPortV2 Tunnel & Xray Manager${NC}"
+    echo -e "       ${GREEN}Kurosaki MultiPortV2 Tunnel & Xray Manager${NC}"
     ui_line
     printf "  %-14s : %s\n" "OS" "$os_name"
     printf "  %-14s : %s (%s Core)\n" "Kernel" "$(uname -r)" "$cores"

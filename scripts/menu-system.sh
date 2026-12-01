@@ -216,12 +216,16 @@ case "${1:-}" in
     backup) backup_data ;;
     restore) restore_data ;;
     speedtest)
-        ui_header "SPEEDTEST"
-        if command -v python3 >/dev/null 2>&1; then
-            curl -fsSL --max-time 15 https://raw.githubusercontent.com/sivel/speedtest-cli/master/speedtest.py | python3 - --secure || /usr/local/sbin/speedtest || true
-        else
-            /usr/local/sbin/speedtest || true
-        fi
+        ui_header "SPEEDTEST (Cloudflare Edge)"
+        local ping_ms dl_bps ul_bps dl_mbps ul_mbps
+        ping_ms=$(curl -s -o /dev/null -w "%{time_connect}" https://speed.cloudflare.com/__down?bytes=0 | awk '{printf "%.1f", $1 * 1000}')
+        echo "  Ping     : ${ping_ms} ms"
+        dl_bps=$(curl -s -o /dev/null -w "%{speed_download}" https://speed.cloudflare.com/__down?bytes=25000000)
+        dl_mbps=$(awk -v b="$dl_bps" 'BEGIN {printf "%.2f", (b * 8) / 1000000}')
+        echo "  Download : ${dl_mbps} Mbps"
+        ul_bps=$(dd if=/dev/zero bs=1M count=10 status=none | curl -s -o /dev/null -w "%{speed_upload}" -X POST --data-binary @- https://speed.cloudflare.com/__up)
+        ul_mbps=$(awk -v b="$ul_bps" 'BEGIN {printf "%.2f", (b * 8) / 1000000}')
+        echo "  Upload   : ${ul_mbps} Mbps"
         pause_menu
         ;;
     reboot) read -rp "Reboot server now? [y/N]: " ans; [[ "$ans" =~ ^[Yy]$ ]] && reboot ;;

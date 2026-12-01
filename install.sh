@@ -94,7 +94,7 @@ install_packages() {
         curl wget jq unzip zip p7zip-full openssl socat cron lsof \
         net-tools dnsutils netcat-openbsd iptables iptables-persistent \
         netfilter-persistent conntrack fail2ban tuned nginx haproxy \
-        squid dropbear openvpn easy-rsa ca-certificates vnstat python3
+        dropbear openvpn easy-rsa ca-certificates vnstat python3
 
     ln -sf /usr/bin/python3 /usr/bin/python
 
@@ -254,14 +254,7 @@ install_proxies() {
     nginx -t
 
     fetch_file "config/index.html" /var/www/html/index.html
-
-    fetch_file "config/squid.conf" /etc/squid/squid.conf
-    sed -i "s/__DOMAIN__/${DOMAIN}/g" /etc/squid/squid.conf
-    mkdir -p /var/log/squid/cache
-    chown -R proxy:proxy /var/log/squid
-    grep -q "nofile 65535" /etc/security/limits.conf || echo "* - nofile 65535" >>/etc/security/limits.conf
-    squid -N -z >/dev/null 2>&1 || true
-    log_ok "HAProxy, Nginx, and Squid configured"
+    log_ok "HAProxy and Nginx configured"
 }
 
 install_openvpn_and_slowdns() {
@@ -346,7 +339,7 @@ EOF
     fi
 
     # Allow external service ports
-    for port in 22 80 81 83 99 109 169 443 2086 2269 3128 3369 8080; do
+    for port in 22 80 81 83 99 109 169 443 2086 2269 3369 8080; do
         iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null || \
             iptables -I INPUT -p tcp --dport "$port" -j ACCEPT
     done
@@ -387,7 +380,7 @@ enable_all_services() {
     systemctl daemon-reload
     local services=(
         netfilter-persistent cron fail2ban
-        nginx haproxy xray ws squid
+        nginx haproxy xray ws
         badvpn@7100 badvpn@7200 badvpn@7300
         xray-limit@vless xray-limit@vmess xray-limit@trojan xray-limit@shadowsocks
         server server80 server443 client

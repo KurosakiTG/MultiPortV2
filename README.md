@@ -1,6 +1,6 @@
 # MultiPortV2
 
-Clean, refactored multi-protocol VPN & proxy autoscript rebuilt from `MultiPortBeta` with **XHTTP** support and cross-distro compatibility.
+Clean, refactored multi-protocol VPN & proxy autoscript with **XHTTP** support and cross-distro compatibility.
 
 ## Supported Operating Systems (`x86_64`)
 
@@ -32,32 +32,6 @@ curl -fsSL https://raw.githubusercontent.com/KurosakiTG/MultiPortV2/main/install
 chmod +x install.sh
 sudo bash install.sh
 ```
-
-### Non-Interactive Install (Optional Env Vars)
-
-```bash
-DOMAIN=vpn.example.com \
-SLOWDNS_NS=ns-vpn.example.com \
-MULTIV2_NONINTERACTIVE=1 \
-sudo -E bash install.sh
-```
-
-Optional environment variables:
-- `XRAY_VERSION` (default `v26.11.9`, falls back to latest release)
-- `CF_ID`, `CF_KEY`, `CF_ZONE_ID` (for automatic Cloudflare SlowDNS `A` & `NS` record sync)
-- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (for account creation & quota alerts)
-
-## Architecture Improvements over `MultiPortBeta`
-
-- **Valid JSON Xray Config + `jq` CRUD**: Eliminates fragile `sed` marker injection and fixes broken Shadowsocks expiry/quota parsing.
-- **XHTTP Support**: Adds Xray `xhttp` inbounds (`10009`–`10011`) routed over HTTP/2 (`h2c` `grpc_pass`) on port `443` and HTTP/1.1 on port `80` with prefix matching (`path_beg`) for `auto`, `packet-up`, `stream-up`, and `stream-one`.
-- **Parameterized Systemd Units**: Uses `badvpn@.service` and `xray-limit@.service` + a single `limit-xray.sh` script.
-- **Ubuntu 24.04 & Debian 12 Fixes**:
-  - Disables socket-activated `ssh.socket` so multi-port `sshd_config` takes effect on Ubuntu 24.04.
-  - Removes obsolete `dns_v4_first` from `squid.conf` (which fails on Squid 5/6).
-  - Uses modern `data-ciphers` instead of deprecated `comp-lzo` in OpenVPN 2.6.
-  - Falls back to `journalctl` when `/var/log/auth.log` is absent.
-  - Auto-adapts Nginx `http2 on;` directive if Nginx >= `1.25.1`.
 
 ## Management CLI
 

@@ -58,43 +58,42 @@ while true; do
     c_trojan=$(count_db "${MULTIV2_DB_DIR}/trojan.db")
     c_ss=$(count_db "${MULTIV2_DB_DIR}/shadowsocks.db")
 
+    cpu_str="${cores} Cores (${cpu_pct})"
+    mem_str="${ram_used} / ${ram_total} MB"
+    bw_str="${bw_today} / ${bw_month}"
+
     echo -e "${CYAN}╭──────────────────────────────────────────────────────────────╮${NC}"
     echo -e "${CYAN}│${NC}   ${BOLD}KUROSAKI MULTIPORT V2${NC}  ${DIM}•${NC}  ${MAGENTA}TUNNEL & XRAY MANAGER${NC}            ${CYAN}│${NC}"
-    echo -e "${CYAN}╰──────────────────────────────────────────────────────────────╯${NC}"
-
-    echo -e "  ${MAGENTA}▸ SYSTEM${NC}"
-    printf "    ${DIM}%-11s${NC} ${BOLD}%s${NC}\n" "OS" "${os_name}"
-    printf "    ${DIM}%-11s${NC} %s\n" "Kernel" "$(uname -r)"
-    printf "    ${DIM}%-11s${NC} ${GREEN}%s Cores${NC} ${DIM}(%s)${NC}\n" "CPU" "${cores}" "${cpu_pct}"
-    printf "    ${DIM}%-11s${NC} ${YELLOW}%s${NC} / %s MB\n" "Memory" "${ram_used}" "${ram_total}"
-    printf "    ${DIM}%-11s${NC} %s\n" "Uptime" "${uptime_str}"
-
-    echo ""
-    echo -e "  ${MAGENTA}▸ NETWORK${NC}"
-    printf "    ${DIM}%-11s${NC} ${CYAN}%s${NC}\n" "Public IP" "$ip"
-    printf "    ${DIM}%-11s${NC} ${BOLD}%s${NC}\n" "Domain" "$domain"
-    printf "    ${DIM}%-11s${NC} %s\n" "SlowDNS NS" "$ns"
-    printf "    ${DIM}%-11s${NC} ${GREEN}%s${NC} ${DIM}/${NC} ${YELLOW}%s${NC}\n" "Bandwidth" "$bw_today" "$bw_month"
-
-    echo ""
-    echo -e "  ${MAGENTA}▸ ACCOUNTS${NC}"
-    printf "    ${DIM}SSH${NC} ${GREEN}%-3s${NC} ${DIM}│${NC} ${DIM}VMess${NC} ${GREEN}%-3s${NC} ${DIM}│${NC} ${DIM}VLESS${NC} ${GREEN}%-3s${NC} ${DIM}│${NC} ${DIM}Trojan${NC} ${GREEN}%-3s${NC} ${DIM}│${NC} ${DIM}SS${NC} ${GREEN}%-3s${NC}\n" \
+    echo -e "${CYAN}├──────────────────────────────────────────────────────────────┤${NC}"
+    echo -e "${CYAN}│${NC}  ${MAGENTA}▸ SYSTEM${NC}                                                    ${CYAN}│${NC}"
+    printf "${CYAN}│${NC}    ${DIM}%-11s${NC} ${BOLD}%-47s${NC} ${CYAN}│${NC}\n" "OS" "${os_name:0:47}"
+    printf "${CYAN}│${NC}    ${DIM}%-11s${NC} %-47s ${CYAN}│${NC}\n" "Kernel" "$(uname -r)"
+    printf "${CYAN}│${NC}    ${DIM}%-11s${NC} ${GREEN}%-47s${NC} ${CYAN}│${NC}\n" "CPU" "${cpu_str:0:47}"
+    printf "${CYAN}│${NC}    ${DIM}%-11s${NC} ${YELLOW}%-47s${NC} ${CYAN}│${NC}\n" "Memory" "${mem_str:0:47}"
+    printf "${CYAN}│${NC}    ${DIM}%-11s${NC} %-47s ${CYAN}│${NC}\n" "Uptime" "${uptime_str:0:47}"
+    echo -e "${CYAN}├──────────────────────────────────────────────────────────────┤${NC}"
+    echo -e "${CYAN}│${NC}  ${MAGENTA}▸ NETWORK${NC}                                                   ${CYAN}│${NC}"
+    printf "${CYAN}│${NC}    ${DIM}%-11s${NC} ${CYAN}%-47s${NC} ${CYAN}│${NC}\n" "Public IP" "${ip:0:47}"
+    printf "${CYAN}│${NC}    ${DIM}%-11s${NC} ${BOLD}%-47s${NC} ${CYAN}│${NC}\n" "Domain" "${domain:0:47}"
+    printf "${CYAN}│${NC}    ${DIM}%-11s${NC} %-47s ${CYAN}│${NC}\n" "SlowDNS NS" "${ns:0:47}"
+    printf "${CYAN}│${NC}    ${DIM}%-11s${NC} ${GREEN}%-47s${NC} ${CYAN}│${NC}\n" "Bandwidth" "${bw_str:0:47}"
+    echo -e "${CYAN}├──────────────────────────────────────────────────────────────┤${NC}"
+    echo -e "${CYAN}│${NC}  ${MAGENTA}▸ ACCOUNTS${NC}                                                  ${CYAN}│${NC}"
+    printf "${CYAN}│${NC}    ${DIM}SSH${NC} ${GREEN}%-3s${NC} ${DIM}│${NC} ${DIM}VMess${NC} ${GREEN}%-3s${NC} ${DIM}│${NC} ${DIM}VLESS${NC} ${GREEN}%-3s${NC} ${DIM}│${NC} ${DIM}Trojan${NC} ${GREEN}%-3s${NC} ${DIM}│${NC} ${DIM}SS${NC} ${GREEN}%-3s${NC}     ${CYAN}│${NC}\n" \
         "$c_ssh" "$c_vmess" "$c_vless" "$c_trojan" "$c_ss"
-
-    echo ""
-    echo -e "  ${MAGENTA}▸ TUNNEL & XRAY${NC}"
-    echo -e "    ${CYAN}[01]${NC} ${BOLD}SSH / OpenVPN Manager${NC}    ${CYAN}[02]${NC} ${BOLD}Xray Panel${NC} ${DIM}(V2Ray/XHTTP)${NC}"
-
-    echo ""
-    echo -e "  ${MAGENTA}▸ SERVER & TOOLS${NC}"
-    echo -e "    ${CYAN}[03]${NC} Services Status            ${CYAN}[09]${NC} Enable TCP BBR"
-    echo -e "    ${CYAN}[04]${NC} Ports & Protocols          ${CYAN}[10]${NC} Speedtest"
-    echo -e "    ${CYAN}[05]${NC} Restart All Services       ${CYAN}[11]${NC} Clean Logs & Expire"
-    echo -e "    ${CYAN}[06]${NC} Change Domain / SSL        ${CYAN}[12]${NC} Backup Data"
-    echo -e "    ${CYAN}[07]${NC} SlowDNS Manager            ${CYAN}[13]${NC} Restore Data"
-    echo -e "    ${CYAN}[08]${NC} Update Xray Core           ${CYAN}[14]${NC} Reboot Server"
-    echo -e "    ${RED}[00]${NC} Exit"
-    echo -e "${DIM}────────────────────────────────────────────────────────────────${NC}"
+    echo -e "${CYAN}├──────────────────────────────────────────────────────────────┤${NC}"
+    echo -e "${CYAN}│${NC}  ${MAGENTA}▸ TUNNEL & XRAY${NC}                                             ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}    ${CYAN}[01]${NC} ${BOLD}SSH / OpenVPN Manager${NC}    ${CYAN}[02]${NC} ${BOLD}Xray Panel${NC} ${DIM}(V2Ray/XHTTP)${NC} ${CYAN}│${NC}"
+    echo -e "${CYAN}├──────────────────────────────────────────────────────────────┤${NC}"
+    echo -e "${CYAN}│${NC}  ${MAGENTA}▸ SERVER & TOOLS${NC}                                            ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}    ${CYAN}[03]${NC} Services Status            ${CYAN}[09]${NC} Enable TCP BBR          ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}    ${CYAN}[04]${NC} Ports & Protocols          ${CYAN}[10]${NC} Speedtest               ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}    ${CYAN}[05]${NC} Restart All Services       ${CYAN}[11]${NC} Clean Logs & Expire     ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}    ${CYAN}[06]${NC} Change Domain / SSL        ${CYAN}[12]${NC} Backup Data             ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}    ${CYAN}[07]${NC} SlowDNS Manager            ${CYAN}[13]${NC} Restore Data            ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}    ${CYAN}[08]${NC} Update Xray Core           ${CYAN}[14]${NC} Reboot Server           ${CYAN}│${NC}"
+    echo -e "${CYAN}│${NC}    ${RED}[00]${NC} Exit                                                  ${CYAN}│${NC}"
+    echo -e "${CYAN}╰──────────────────────────────────────────────────────────────╯${NC}"
     read -rp "  Select option [0-14]: " choice
     case "$choice" in
         1|01) /usr/local/lib/multiv2/menu-ssh.sh ;;

@@ -8,6 +8,7 @@ show_running_services() {
     printf "  %-24s : %b\n" "OpenSSH" "$(svc_badge ssh)"
     printf "  %-24s : %b\n" "Dropbear" "$(svc_badge dropbear)"
     printf "  %-24s : %b\n" "WebSocket Bridge" "$(svc_badge ws)"
+    printf "  %-24s : %b\n" "Python3 WS (8880)" "$(svc_badge ws-py)"
     printf "  %-24s : %b\n" "OpenVPN TCP" "$(svc_badge openvpn-server@server-tcp)"
     printf "  %-24s : %b\n" "OpenVPN UDP" "$(svc_badge openvpn-server@server-udp)"
     printf "  %-24s : %b\n" "Nginx Webserver" "$(svc_badge nginx)"
@@ -52,7 +53,7 @@ restart_all_services() {
     ui_header "RESTARTING ALL SERVICES"
     systemctl daemon-reload
     local services=(
-        ssh dropbear ws openvpn-server@server-tcp openvpn-server@server-udp
+        ssh dropbear ws ws-py openvpn-server@server-tcp openvpn-server@server-udp
         nginx haproxy xray server server80 server443 client
         badvpn@7100 badvpn@7200 badvpn@7300
         xray-limit@vless xray-limit@vmess xray-limit@trojan xray-limit@shadowsocks

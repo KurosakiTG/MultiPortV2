@@ -3,6 +3,11 @@
 
 source /usr/local/lib/multiv2/common.sh
 
+CYAN="\033[1;36m"
+MAGENTA="\033[1;35m"
+DIM="\033[0;90m"
+BOLD="\033[1;37m"
+
 count_db() {
     local f="$1" c=0
     if [[ -f "$f" ]]; then
@@ -53,53 +58,53 @@ while true; do
     c_trojan=$(count_db "${MULTIV2_DB_DIR}/trojan.db")
     c_ss=$(count_db "${MULTIV2_DB_DIR}/shadowsocks.db")
 
-    echo -e "${BLUE}┌──────────────────────────────────────────────────────────────┐${NC}"
-    echo -e "${BLUE}│${NC}        ${GREEN}Kurosaki MultiPortV2${NC} ${WHITE}•${NC} ${YELLOW}Tunnel & Xray Manager${NC}          ${BLUE}│${NC}"
-    echo -e "${BLUE}└──────────────────────────────────────────────────────────────┘${NC}"
+    echo -e "${CYAN}╭──────────────────────────────────────────────────────────────╮${NC}"
+    echo -e "${CYAN}│${NC}   ${BOLD}KUROSAKI MULTIPORT V2${NC}  ${DIM}•${NC}  ${MAGENTA}TUNNEL & XRAY MANAGER${NC}            ${CYAN}│${NC}"
+    echo -e "${CYAN}╰──────────────────────────────────────────────────────────────╯${NC}"
 
-    echo -e "  ${YELLOW}SYSTEM${NC}"
-    printf "    ${GRAY}%-12s${NC} : %s\n" "OS" "${os_name}"
-    printf "    ${GRAY}%-12s${NC} : %s\n" "Kernel" "$(uname -r)"
-    printf "    ${GRAY}%-12s${NC} : %s Cores (%s)\n" "CPU" "${cores}" "${cpu_pct}"
-    printf "    ${GRAY}%-12s${NC} : %s / %s MB\n" "Memory" "${ram_used}" "${ram_total}"
-    printf "    ${GRAY}%-12s${NC} : %s\n" "Uptime" "${uptime_str}"
-
-    echo ""
-    echo -e "  ${YELLOW}NETWORK${NC}"
-    printf "    ${GRAY}%-12s${NC} : %s\n" "Public IP" "$ip"
-    printf "    ${GRAY}%-12s${NC} : %s\n" "Domain" "$domain"
-    printf "    ${GRAY}%-12s${NC} : %s\n" "SlowDNS NS" "$ns"
-    printf "    ${GRAY}%-12s${NC} : %s / %s\n" "Bandwidth" "$bw_today" "$bw_month"
+    echo -e "  ${MAGENTA}▸ SYSTEM${NC}"
+    printf "    ${DIM}%-11s${NC} ${BOLD}%s${NC}\n" "OS" "${os_name}"
+    printf "    ${DIM}%-11s${NC} %s\n" "Kernel" "$(uname -r)"
+    printf "    ${DIM}%-11s${NC} ${GREEN}%s Cores${NC} ${DIM}(%s)${NC}\n" "CPU" "${cores}" "${cpu_pct}"
+    printf "    ${DIM}%-11s${NC} ${YELLOW}%s${NC} / %s MB\n" "Memory" "${ram_used}" "${ram_total}"
+    printf "    ${DIM}%-11s${NC} %s\n" "Uptime" "${uptime_str}"
 
     echo ""
-    echo -e "  ${YELLOW}ACCOUNTS${NC}"
-    printf "    SSH: ${GREEN}%-3s${NC}  VMess: ${GREEN}%-3s${NC}  VLESS: ${GREEN}%-3s${NC}  Trojan: ${GREEN}%-3s${NC}  SS: ${GREEN}%-3s${NC}\n" \
+    echo -e "  ${MAGENTA}▸ NETWORK${NC}"
+    printf "    ${DIM}%-11s${NC} ${CYAN}%s${NC}\n" "Public IP" "$ip"
+    printf "    ${DIM}%-11s${NC} ${BOLD}%s${NC}\n" "Domain" "$domain"
+    printf "    ${DIM}%-11s${NC} %s\n" "SlowDNS NS" "$ns"
+    printf "    ${DIM}%-11s${NC} ${GREEN}%s${NC} ${DIM}/${NC} ${YELLOW}%s${NC}\n" "Bandwidth" "$bw_today" "$bw_month"
+
+    echo ""
+    echo -e "  ${MAGENTA}▸ ACCOUNTS${NC}"
+    printf "    ${DIM}SSH${NC} ${GREEN}%-3s${NC} ${DIM}│${NC} ${DIM}VMess${NC} ${GREEN}%-3s${NC} ${DIM}│${NC} ${DIM}VLESS${NC} ${GREEN}%-3s${NC} ${DIM}│${NC} ${DIM}Trojan${NC} ${GREEN}%-3s${NC} ${DIM}│${NC} ${DIM}SS${NC} ${GREEN}%-3s${NC}\n" \
         "$c_ssh" "$c_vmess" "$c_vless" "$c_trojan" "$c_ss"
 
     echo ""
-    echo -e "  ${YELLOW}TUNNEL & XRAY${NC}"
-    echo -e "    ${GREEN}[01]${NC} SSH / OpenVPN Manager      ${GREEN}[02]${NC} Xray Panel (V2Ray/XHTTP)"
+    echo -e "  ${MAGENTA}▸ TUNNEL & XRAY${NC}"
+    echo -e "    ${CYAN}[01]${NC} ${BOLD}SSH / OpenVPN Manager${NC}    ${CYAN}[02]${NC} ${BOLD}Xray Panel${NC} ${DIM}(V2Ray/XHTTP)${NC}"
 
     echo ""
-    echo -e "  ${YELLOW}SERVER & TOOLS${NC}"
-    echo -e "    ${GREEN}[03]${NC} Services Status            ${GREEN}[09]${NC} Enable TCP BBR"
-    echo -e "    ${GREEN}[04]${NC} Ports & Protocols          ${GREEN}[10]${NC} Speedtest"
-    echo -e "    ${GREEN}[05]${NC} Restart All Services       ${GREEN}[11]${NC} Clean Logs & Expire"
-    echo -e "    ${GREEN}[06]${NC} Change Domain / SSL        ${GREEN}[12]${NC} Backup Data"
-    echo -e "    ${GREEN}[07]${NC} SlowDNS Manager            ${GREEN}[13]${NC} Restore Data"
-    echo -e "    ${GREEN}[08]${NC} Update Xray Core           ${GREEN}[14]${NC} Reboot Server"
+    echo -e "  ${MAGENTA}▸ SERVER & TOOLS${NC}"
+    echo -e "    ${CYAN}[03]${NC} Services Status            ${CYAN}[09]${NC} Enable TCP BBR"
+    echo -e "    ${CYAN}[04]${NC} Ports & Protocols          ${CYAN}[10]${NC} Speedtest"
+    echo -e "    ${CYAN}[05]${NC} Restart All Services       ${CYAN}[11]${NC} Clean Logs & Expire"
+    echo -e "    ${CYAN}[06]${NC} Change Domain / SSL        ${CYAN}[12]${NC} Backup Data"
+    echo -e "    ${CYAN}[07]${NC} SlowDNS Manager            ${CYAN}[13]${NC} Restore Data"
+    echo -e "    ${CYAN}[08]${NC} Update Xray Core           ${CYAN}[14]${NC} Reboot Server"
     echo -e "    ${RED}[00]${NC} Exit"
-    echo -e "${BLUE}────────────────────────────────────────────────────────────────${NC}"
+    echo -e "${DIM}────────────────────────────────────────────────────────────────${NC}"
     read -rp "  Select option [0-14]: " choice
     case "$choice" in
         1|01) /usr/local/lib/multiv2/menu-ssh.sh ;;
         2|02)
             while true; do
                 ui_header "XRAY PANEL"
-                echo -e "  ${GREEN}[01]${NC} VLESS Manager (WS / gRPC / XHTTP)"
-                echo -e "  ${GREEN}[02]${NC} VMess Manager (WS / gRPC / XHTTP)"
-                echo -e "  ${GREEN}[03]${NC} Trojan Manager (WS / gRPC / XHTTP)"
-                echo -e "  ${GREEN}[04]${NC} Shadowsocks Manager (WS / gRPC)"
+                echo -e "  ${CYAN}[01]${NC} VLESS Manager ${DIM}(WS / gRPC / XHTTP)${NC}"
+                echo -e "  ${CYAN}[02]${NC} VMess Manager ${DIM}(WS / gRPC / XHTTP)${NC}"
+                echo -e "  ${CYAN}[03]${NC} Trojan Manager ${DIM}(WS / gRPC / XHTTP)${NC}"
+                echo -e "  ${CYAN}[04]${NC} Shadowsocks Manager ${DIM}(WS / gRPC)${NC}"
                 echo -e "  ${RED}[00]${NC} Back to Main Menu"
                 ui_line
                 read -rp "  Select option [0-4]: " xopt

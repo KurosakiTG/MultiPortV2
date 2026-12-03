@@ -233,6 +233,9 @@ install_ssh_dropbear_ws_badvpn() {
     fetch_file "config/tun.conf" /etc/websocket/tun.conf
     chmod 644 /etc/websocket/tun.conf
     fetch_file "systemd/ws.service" /etc/systemd/system/ws.service
+    fetch_file "scripts/ws-py.py" /usr/local/lib/multiv2/ws-py.py
+    chmod 755 /usr/local/lib/multiv2/ws-py.py
+    fetch_file "systemd/ws-py.service" /etc/systemd/system/ws-py.service
 
     fetch_file "bin/badvpn" /usr/local/sbin/badvpn
     chmod 755 /usr/local/sbin/badvpn
@@ -344,7 +347,7 @@ EOF
     fi
 
     # Allow external service ports
-    for port in 22 80 81 83 99 109 169 443 2086 2269 3369 8080; do
+    for port in 22 80 81 83 99 109 169 443 2086 2269 3369 8080 8880; do
         iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null || \
             iptables -I INPUT -p tcp --dport "$port" -j ACCEPT
     done
@@ -385,7 +388,7 @@ enable_all_services() {
     systemctl daemon-reload
     local services=(
         netfilter-persistent cron fail2ban
-        nginx haproxy xray ws
+        nginx haproxy xray ws ws-py
         badvpn@7100 badvpn@7200 badvpn@7300
         xray-limit@vless xray-limit@vmess xray-limit@trojan xray-limit@shadowsocks
         server server80 server443 client

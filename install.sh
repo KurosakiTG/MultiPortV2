@@ -155,18 +155,26 @@ install_ssl() {
 
     /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt
     /root/.acme.sh/acme.sh --register-account -m "admin@${DOMAIN}" >/dev/null 2>&1 || true
-    /root/.acme.sh/acme.sh --issue -d "$DOMAIN" --standalone -k ec-256
-    /root/.acme.sh/acme.sh --installcert -d "$DOMAIN" \
-        --fullchainpath /etc/xray/xray.crt \
-        --keypath /etc/xray/xray.key \
-        --ecc
+    if /root/.acme.sh/acme.sh --issue -d "$DOMAIN" --standalone -k ec-256 && \
+       /root/.acme.sh/acme.sh --installcert -d "$DOMAIN" \
+           --fullchainpath /etc/xray/xray.crt \
+           --keypath /etc/xray/xray.key \
+           --ecc; then
+        log_ok "SSL certificate installed"
+    else
+        echo -e "${YELLOW}[WARN]${NC} Let's Encrypt SSL failed for ${DOMAIN}; generating self-signed fallback certificate."
+        echo -e "${YELLOW}[WARN]${NC} You can issue a real SSL cert later via: menu -> Change Domain / SSL"
+        openssl req -x509 -nodes -days 365 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 \
+            -subj "/CN=${DOMAIN}" \
+            -keyout /etc/xray/xray.key \
+            -out /etc/xray/xray.crt >/dev/null 2>&1
+    fi
 
     chmod 644 /etc/xray/xray.crt
     chmod 644 /etc/xray/xray.key
     mkdir -p /etc/haproxy
     cat /etc/xray/xray.crt /etc/xray/xray.key >/etc/haproxy/xray.pem
     chmod 600 /etc/haproxy/xray.pem
-    log_ok "SSL certificate installed"
 }
 
 install_xray() {

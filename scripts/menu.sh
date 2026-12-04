@@ -49,6 +49,8 @@ while true; do
     domain=$(get_domain)
     ns=$(get_ns)
     ip=$(get_ip)
+    isp=$(get_isp)
+    city=$(get_city)
 
     IFS='|' read -r bw_today bw_month <<<"$(get_vnstat_usage)"
 
@@ -72,6 +74,8 @@ while true; do
     echo ""
     echo -e "  ${MAGENTA}▸ NETWORK${NC}"
     printf "    ${DIM}%-11s${NC} ${CYAN}%s${NC}\n" "Public IP" "$ip"
+    printf "    ${DIM}%-11s${NC} %s\n" "ISP" "$isp"
+    printf "    ${DIM}%-11s${NC} %s\n" "Location" "$city"
     printf "    ${DIM}%-11s${NC} ${BOLD}%s${NC}\n" "Domain" "$domain"
     printf "    ${DIM}%-11s${NC} %s\n" "SlowDNS NS" "$ns"
     printf "    ${DIM}%-11s${NC} ${GREEN}%s${NC} ${DIM}/${NC} ${YELLOW}%s${NC}\n" "Bandwidth" "$bw_today" "$bw_month"

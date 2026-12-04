@@ -94,7 +94,7 @@ install_packages() {
         curl wget jq unzip zip p7zip-full openssl socat cron lsof \
         net-tools dnsutils netcat-openbsd iptables iptables-persistent \
         netfilter-persistent conntrack fail2ban tuned nginx haproxy \
-        dropbear openvpn easy-rsa ca-certificates vnstat python3
+        dropbear ca-certificates vnstat python3
 
     ln -sf /usr/bin/python3 /usr/bin/python
 
@@ -265,16 +265,8 @@ install_proxies() {
     log_ok "HAProxy and Nginx configured"
 }
 
-install_openvpn_and_slowdns() {
+install_slowdns() {
     mkdir -p /usr/local/lib/multiv2
-
-    log_step "Configuring OpenVPN"
-    local tmp_ovpn
-    tmp_ovpn=$(mktemp /tmp/setup-ovpn.XXXXXX.sh)
-    fetch_file "openvpn/setup-openvpn.sh" "$tmp_ovpn"
-    bash "$tmp_ovpn"
-    rm -f "$tmp_ovpn"
-    log_ok "OpenVPN configured"
 
     log_step "Configuring SlowDNS (dnstt)"
     local tmp_dns
@@ -351,7 +343,7 @@ EOF
         iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null || \
             iptables -I INPUT -p tcp --dport "$port" -j ACCEPT
     done
-    for port in 80 443 2200 5300; do
+    for port in 80 443 5300; do
         iptables -C INPUT -p udp --dport "$port" -j ACCEPT 2>/dev/null || \
             iptables -I INPUT -p udp --dport "$port" -j ACCEPT
     done
@@ -392,7 +384,6 @@ enable_all_services() {
         badvpn@7100 badvpn@7200 badvpn@7300
         xray-limit@vless xray-limit@vmess xray-limit@trojan xray-limit@shadowsocks
         server server80 server443 client
-        openvpn-server@server-tcp openvpn-server@server-udp
     )
     for svc in "${services[@]}"; do
         systemctl enable --now "$svc" >/dev/null 2>&1 || true
@@ -413,7 +404,7 @@ main() {
     install_xray
     install_ssh_dropbear_ws_badvpn
     install_proxies
-    install_openvpn_and_slowdns
+    install_slowdns
     install_scripts_and_cron
     harden_firewall_and_swap
     enable_all_services

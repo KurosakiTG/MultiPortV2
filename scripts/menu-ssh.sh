@@ -202,7 +202,7 @@ ssh_check_logins() {
 ssh_list() {
     ui_header "SSH User List & Bandwidth"
     if [[ -f "$SSH_DB" ]] && grep -q "^### " "$SSH_DB"; then
-        printf "  %-18s %-12s %s\n" "USERNAME" "EXPIRES" "BANDWIDTH"
+        printf "  %-18s %s\n" "USERNAME" "USED"
         ui_line
         while read -r _ u exp; do
             [[ -n "${u:-}" ]] || continue
@@ -210,7 +210,7 @@ ssh_list() {
             local b mb
             b=$(get_ssh_bw_bytes "$u")
             mb=$(awk -v b="${b:-0}" 'BEGIN {printf "%.2f MB", b / 1048576}')
-            printf "  %-18s %-12s %s\n" "$u" "$exp" "$mb"
+            printf "  %-18s %s\n" "$u" "$mb"
         done < <(grep "^### " "$SSH_DB")
     else
         echo "No managed SSH accounts found."

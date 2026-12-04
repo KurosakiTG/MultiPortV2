@@ -120,14 +120,14 @@ action_check_logins() {
         pause_menu
         return 0
     fi
-    printf "  %-18s %-12s %-14s %s\n" "USERNAME" "EXPIRES" "USED" "QUOTA"
+    printf "  %-18s %s\n" "USERNAME" "USED"
     ui_line
     while read -r _ user exp _ quota_bytes; do
         [[ -n "${user:-}" ]] || continue
         local usage_b="0" mb
         [[ -f "${MULTIV2_USAGE_DIR}/${PROTO}/${user}" ]] && usage_b=$(cat "${MULTIV2_USAGE_DIR}/${PROTO}/${user}")
         mb=$(awk -v b="${usage_b:-0}" 'BEGIN {printf "%.2f MB", b / 1048576}')
-        printf "  %-18s %-12s %-14s %s\n" "$user" "$exp" "$mb" "$(bytes_to_human "${quota_bytes:-0}")"
+        printf "  %-18s %s\n" "$user" "$mb"
     done < <(grep "^### " "$db")
     pause_menu
 }

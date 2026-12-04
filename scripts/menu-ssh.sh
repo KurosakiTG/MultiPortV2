@@ -6,15 +6,15 @@ source /usr/local/lib/multiv2/common.sh
 SSH_DB="${MULTIV2_DB_DIR}/ssh.db"
 
 ensure_ssh_bw_chain() {
-    iptables -N MULTIV2_SSH 2>/dev/null || true
-    iptables -C OUTPUT -j MULTIV2_SSH 2>/dev/null || iptables -I OUTPUT -j MULTIV2_SSH 2>/dev/null || true
+    iptables -N MULTIV2_SSH >/dev/null 2>&1 || true
+    iptables -C OUTPUT -j MULTIV2_SSH >/dev/null 2>&1 || iptables -I OUTPUT -j MULTIV2_SSH >/dev/null 2>&1 || true
 }
 
 add_ssh_bw_rule() {
     local u="$1"
     ensure_ssh_bw_chain
-    iptables -C MULTIV2_SSH -m owner --uid-owner "$u" -j RETURN 2>/dev/null || \
-        iptables -A MULTIV2_SSH -m owner --uid-owner "$u" -j RETURN 2>/dev/null || true
+    iptables -C MULTIV2_SSH -m owner --uid-owner "$u" -j RETURN >/dev/null 2>&1 || \
+        iptables -A MULTIV2_SSH -m owner --uid-owner "$u" -j RETURN >/dev/null 2>&1 || true
 }
 
 del_ssh_bw_rule() {
@@ -23,10 +23,11 @@ del_ssh_bw_rule() {
 }
 
 get_ssh_bw_bytes() {
-    local u="$1" uid
+    local u="$1" uid val
     uid=$(id -u "$u" 2>/dev/null || echo "")
     [[ -n "$uid" ]] || { echo 0; return; }
-    iptables -L MULTIV2_SSH -v -n -x 2>/dev/null | awk -v uid="$uid" '$0 ~ "owner UID match " uid {print $2; exit}' || echo 0
+    val=$(iptables -L MULTIV2_SSH -v -n -x 2>/dev/null | awk -v uid="$uid" '$0 ~ ("owner UID match " uid "$") && $2 ~ /^[0-9]+$/ {print $2; exit}')
+    echo "${val:-0}"
 }
 
 ssh_create() {
@@ -202,7 +203,7 @@ ssh_check_logins() {
 ssh_list() {
     ui_header "SSH User List & Bandwidth"
     if [[ -f "$SSH_DB" ]] && grep -q "^### " "$SSH_DB"; then
-        printf "  %-18s %s\n" "USERNAME" "USED"
+        printf "  %-18s %-12s %s\n" "USERNAME" "EXPIRES" "USED"
         ui_line
         while read -r _ u exp; do
             [[ -n "${u:-}" ]] || continue
@@ -210,7 +211,7 @@ ssh_list() {
             local b mb
             b=$(get_ssh_bw_bytes "$u")
             mb=$(awk -v b="${b:-0}" 'BEGIN {printf "%.2f MB", b / 1048576}')
-            printf "  %-18s %s\n" "$u" "$mb"
+            printf "  %-18s %-12s %s\n" "$u" "$exp" "$mb"
         done < <(grep "^### " "$SSH_DB")
     else
         echo "No managed SSH accounts found."

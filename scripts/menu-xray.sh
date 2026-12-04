@@ -56,7 +56,7 @@ action_create() {
         ui_header "${PROTO_TITLE} Account Created"
         cat "/var/www/html/${PROTO}-${user}.txt"
         echo ""
-        echo -e "Config URL: https://$(get_domain):81/${PROTO}-${user}.txt"
+        echo -e "Config URL: http://$(get_domain):81/${PROTO}-${user}.txt"
     else
         print_err "Failed to create ${PROTO_TITLE} account."
     fi
@@ -146,7 +146,7 @@ action_show_config() {
     if [[ -f "/var/www/html/${PROTO}-${SELECTED_USER}.txt" ]]; then
         cat "/var/www/html/${PROTO}-${SELECTED_USER}.txt"
         echo ""
-        echo -e "Config URL: https://$(get_domain):81/${PROTO}-${SELECTED_USER}.txt"
+        echo -e "Config URL: http://$(get_domain):81/${PROTO}-${SELECTED_USER}.txt"
     else
         print_err "Config file not found for '${SELECTED_USER}'."
     fi

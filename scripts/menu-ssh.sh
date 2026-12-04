@@ -69,7 +69,7 @@ EOF
     ui_header "SSH Account Created"
     cat "/var/www/html/ssh-${user}.txt"
     echo ""
-    echo -e "Config URL: https://${domain}:81/ssh-${user}.txt"
+    echo -e "Config URL: http://${domain}:81/ssh-${user}.txt"
     pause_menu
 }
 

@@ -1,6 +1,6 @@
 # MultiPortV2
 
-Clean, refactored multi-protocol VPN & proxy autoscript rebuilt from `MultiPortBeta` with **XHTTP** support and cross-distro compatibility.
+Clean, refactored multi-protocol VPN & proxy autoscript with **XHTTP** support and cross-distro compatibility.
 
 ## Supported Operating Systems (`x86_64`)
 

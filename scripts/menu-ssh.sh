@@ -5,6 +5,30 @@ source /usr/local/lib/multiv2/common.sh
 
 SSH_DB="${MULTIV2_DB_DIR}/ssh.db"
 
+ensure_ssh_bw_chain() {
+    iptables -N MULTIV2_SSH 2>/dev/null || true
+    iptables -C OUTPUT -j MULTIV2_SSH 2>/dev/null || iptables -I OUTPUT -j MULTIV2_SSH 2>/dev/null || true
+}
+
+add_ssh_bw_rule() {
+    local u="$1"
+    ensure_ssh_bw_chain
+    iptables -C MULTIV2_SSH -m owner --uid-owner "$u" -j RETURN 2>/dev/null || \
+        iptables -A MULTIV2_SSH -m owner --uid-owner "$u" -j RETURN 2>/dev/null || true
+}
+
+del_ssh_bw_rule() {
+    local u="$1"
+    iptables -D MULTIV2_SSH -m owner --uid-owner "$u" -j RETURN 2>/dev/null || true
+}
+
+get_ssh_bw_bytes() {
+    local u="$1" uid
+    uid=$(id -u "$u" 2>/dev/null || echo "")
+    [[ -n "$uid" ]] || { echo 0; return; }
+    iptables -L MULTIV2_SSH -v -n -x 2>/dev/null | awk -v uid="$uid" '$0 ~ "owner UID match " uid {print $2; exit}' || echo 0
+}
+
 ssh_create() {
     ui_header "Create SSH Account"
     local user pass days exp domain ip ns pub
@@ -31,6 +55,7 @@ ssh_create() {
     exp=$(date -d "+${days} days" +"%Y-%m-%d")
     useradd -e "$exp" -s /bin/false -M "$user"
     printf '%s:%s\n' "$user" "$pass" | chpasswd
+    add_ssh_bw_rule "$user"
 
     mkdir -p "$MULTIV2_DB_DIR" /var/www/html
     touch "$SSH_DB"
@@ -84,6 +109,7 @@ ssh_delete() {
     [[ -n "$user" ]] || return 0
     if getent passwd "$user" >/dev/null 2>&1; then
         pkill -u "$user" >/dev/null 2>&1 || true
+        del_ssh_bw_rule "$user"
         userdel -f "$user" >/dev/null 2>&1 || true
         [[ -f "$SSH_DB" ]] && sed -i "/^### ${user} /d" "$SSH_DB"
         rm -f "/var/www/html/ssh-${user}.txt"
@@ -174,11 +200,17 @@ ssh_check_logins() {
 }
 
 ssh_list() {
-    ui_header "SSH / OpenVPN User List"
+    ui_header "SSH User List & Bandwidth"
     if [[ -f "$SSH_DB" ]] && grep -q "^### " "$SSH_DB"; then
-        printf "  %-20s %-12s\n" "USERNAME" "EXPIRES"
+        printf "  %-18s %-12s %s\n" "USERNAME" "EXPIRES" "BANDWIDTH"
         ui_line
-        grep "^### " "$SSH_DB" | awk '{printf "  %-20s %-12s\n", $2, $3}'
+        while read -r _ u exp; do
+            [[ -n "${u:-}" ]] || continue
+            add_ssh_bw_rule "$u"
+            local b
+            b=$(get_ssh_bw_bytes "$u")
+            printf "  %-18s %-12s %s\n" "$u" "$exp" "$(bytes_to_human "${b:-0}")"
+        done < <(grep "^### " "$SSH_DB")
     else
         echo "No managed SSH accounts found."
     fi

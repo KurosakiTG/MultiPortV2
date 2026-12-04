@@ -93,9 +93,9 @@ while true; do
     echo -e "    ${CYAN}[06]${NC} Change Domain / SSL        ${CYAN}[12]${NC} Backup Data"
     echo -e "    ${CYAN}[07]${NC} SlowDNS Manager            ${CYAN}[13]${NC} Restore Data"
     echo -e "    ${CYAN}[08]${NC} Update Xray Core           ${CYAN}[14]${NC} Reboot Server"
-    echo -e "    ${RED}[00]${NC} Exit"
+    echo -e "    ${CYAN}[15]${NC} Update Script              ${RED}[00]${NC} Exit"
     echo -e "${DIM}────────────────────────────────────────────────────────────────${NC}"
-    read -rp "  Select option [0-14]: " choice
+    read -rp "  Select option [0-15]: " choice
     case "$choice" in
         1|01) /usr/local/lib/multiv2/menu-ssh.sh ;;
         2|02)
@@ -130,6 +130,7 @@ while true; do
         12)   /usr/local/lib/multiv2/menu-system.sh backup ;;
         13)   /usr/local/lib/multiv2/menu-system.sh restore ;;
         14)   /usr/local/lib/multiv2/menu-system.sh reboot ;;
+        15)   /usr/local/lib/multiv2/menu-system.sh update ;;
         0|00) clear; exit 0 ;;
         *) print_warn "Invalid option."; sleep 1 ;;
     esac

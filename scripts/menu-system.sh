@@ -202,6 +202,40 @@ restore_data() {
     pause_menu
 }
 
+update_script() {
+    ui_header "UPDATE MULTIPORTV2 SCRIPTS"
+    local repo="${MULTIV2_REPO:-https://raw.githubusercontent.com/KurosakiTG/MultiPortV2/main/}"
+    local files=(
+        "scripts/lib/common.sh:/usr/local/lib/multiv2/common.sh"
+        "scripts/lib/xray-mgr.sh:/usr/local/lib/multiv2/xray-mgr.sh"
+        "scripts/limit-xray.sh:/usr/local/lib/multiv2/limit-xray.sh"
+        "scripts/menu-ssh.sh:/usr/local/lib/multiv2/menu-ssh.sh"
+        "scripts/menu-xray.sh:/usr/local/lib/multiv2/menu-xray.sh"
+        "scripts/menu-system.sh:/usr/local/lib/multiv2/menu-system.sh"
+        "scripts/ws-py.py:/usr/local/lib/multiv2/ws-py.py"
+        "slowdns/setup-slowdns.sh:/usr/local/lib/multiv2/setup-slowdns.sh"
+        "scripts/menu.sh:/usr/local/sbin/menu"
+        "scripts/xp.sh:/usr/local/sbin/xp"
+    )
+    local item rel dest tmp
+    for item in "${files[@]}"; do
+        rel="${item%%:*}"
+        dest="${item##*:}"
+        tmp=$(mktemp /tmp/mv2-upd.XXXXXX)
+        if curl -fsSL "${repo}${rel}" -o "$tmp"; then
+            mv -f "$tmp" "$dest"
+            chmod 755 "$dest"
+            print_ok "Updated ${rel}"
+        else
+            rm -f "$tmp"
+            print_warn "Failed to fetch ${rel}"
+        fi
+    done
+    systemctl restart ws-py >/dev/null 2>&1 || true
+    print_ok "MultiPortV2 scripts updated to latest."
+    pause_menu
+}
+
 case "${1:-}" in
     status) show_running_services ;;
     ports) show_ports_info ;;
@@ -213,6 +247,7 @@ case "${1:-}" in
     clean) clean_logs ;;
     backup) backup_data ;;
     restore) restore_data ;;
+    update) update_script ;;
     speedtest)
         ui_header "SPEEDTEST (Cloudflare Edge)"
         ping_ms=$(curl -s -o /dev/null -w "%{time_connect}" https://speed.cloudflare.com/__down?bytes=0 | awk '{printf "%.1f", $1 * 1000}')

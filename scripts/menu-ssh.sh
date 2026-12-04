@@ -1,12 +1,12 @@
 #!/bin/bash
-# SSH & OpenVPN Manager for MultiPortV2
+# SSH Manager for MultiPortV2
 
 source /usr/local/lib/multiv2/common.sh
 
 SSH_DB="${MULTIV2_DB_DIR}/ssh.db"
 
 ssh_create() {
-    ui_header "Create SSH / OpenVPN Account"
+    ui_header "Create SSH Account"
     local user pass days exp domain ip ns pub
     while true; do
         read -rp "Username (a-zA-Z0-9_): " user
@@ -44,7 +44,7 @@ ssh_create() {
 
     cat >"/var/www/html/ssh-${user}.txt" <<EOF
 ====================================================================
-                MultiPortV2 - SSH / OpenVPN Account
+                MultiPortV2 - SSH Account
 ====================================================================
 Username         : ${user}
 Password         : ${pass}
@@ -57,25 +57,16 @@ SlowDNS Key      : ${pub}
 --- Ports ---
 OpenSSH          : 22, 99, 169, 2269, 3369, 443
 Dropbear         : 83, 109
-SSH WebSocket    : 80, 8080, 2086
+SSH WebSocket    : 80, 8080, 2086, 8880
 SSH WS SSL       : 443
-OpenVPN TCP      : 443, 1194
-OpenVPN UDP      : 2200
-OpenVPN WS SSL   : 443 (/openvpn, /ovpn)
 BadVPN UDPGW     : 7100, 7200, 7300
 
 --- SSH WebSocket Payload ---
 GET / HTTP/1.1[crlf]Host: ${domain}[crlf]Upgrade: websocket[crlf]Connection: Upgrade[crlf]Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==[crlf]Sec-WebSocket-Version: 13[crlf][crlf]
-
---- OpenVPN Profiles ---
-TCP              : https://${domain}:81/${domain}-tcp.ovpn
-UDP              : https://${domain}:81/${domain}-udp.ovpn
-WS SSL           : https://${domain}:81/${domain}-ws-ssl.ovpn
-SSL              : https://${domain}:81/${domain}-ssl.ovpn
 EOF
 
     send_telegram "<b>MultiPortV2 SSH Created</b>%0AUser: <code>${user}</code>%0AExpires: <code>${exp}</code>"
-    ui_header "SSH / OpenVPN Account Created"
+    ui_header "SSH Account Created"
     cat "/var/www/html/ssh-${user}.txt"
     echo ""
     echo -e "Config URL: https://${domain}:81/ssh-${user}.txt"
@@ -194,13 +185,13 @@ ssh_list() {
     pause_menu
 }
 
-while true; do
-    ui_header "SSH & OPENVPN MANAGER"
-    echo -e "  ${GREEN}1.${NC} Create SSH / OpenVPN Account"
-    echo -e "  ${GREEN}2.${NC} Delete SSH / OpenVPN Account"
-    echo -e "  ${GREEN}3.${NC} Renew SSH / OpenVPN Account"
-    echo -e "  ${GREEN}4.${NC} Check Active SSH / OpenVPN Logins"
-    echo -e "  ${GREEN}5.${NC} List SSH / OpenVPN Accounts"
+    while true; do
+        ui_header "SSH MANAGER"
+        echo -e "  ${GREEN}1.${NC} Create SSH Account"
+        echo -e "  ${GREEN}2.${NC} Delete SSH Account"
+        echo -e "  ${GREEN}3.${NC} Renew SSH Account"
+        echo -e "  ${GREEN}4.${NC} Check Active SSH Logins"
+        echo -e "  ${GREEN}5.${NC} List SSH Accounts"
     echo -e "  ${GREEN}0.${NC} Back to Main Menu"
     ui_line
     read -rp "Select option [0-5]: " opt

@@ -83,7 +83,7 @@ while true; do
 
     echo ""
     echo -e "  ${MAGENTA}▸ TUNNEL & XRAY${NC}"
-    echo -e "    ${CYAN}[01]${NC} ${BOLD}SSH / OpenVPN Manager${NC}    ${CYAN}[02]${NC} ${BOLD}Xray Panel${NC} ${DIM}(V2Ray/XHTTP)${NC}"
+    echo -e "    ${CYAN}[01]${NC} ${BOLD}SSH Manager${NC}              ${CYAN}[02]${NC} ${BOLD}Xray Panel${NC} ${DIM}(V2Ray/XHTTP)${NC}"
 
     echo ""
     echo -e "  ${MAGENTA}▸ SERVER & TOOLS${NC}"

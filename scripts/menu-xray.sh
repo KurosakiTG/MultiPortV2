@@ -112,7 +112,7 @@ action_renew() {
 }
 
 action_check_logins() {
-    ui_header "${PROTO_TITLE} Active Logins (Recent Access Log)"
+    ui_header "${PROTO_TITLE} User Bandwidth Usage"
     local db
     db=$(xray_db_file "$PROTO")
     if [[ ! -f "$db" ]] || ! grep -q "^### " "$db"; then
@@ -120,21 +120,14 @@ action_check_logins() {
         pause_menu
         return 0
     fi
-    if [[ ! -s /var/log/xray/access.log ]]; then
-        echo "No entries in /var/log/xray/access.log."
-        pause_menu
-        return 0
-    fi
+    printf "  %-18s %-12s %-14s %s\n" "USERNAME" "EXPIRES" "USED" "QUOTA"
+    ui_line
     while read -r _ user exp _ quota_bytes; do
         [[ -n "${user:-}" ]] || continue
-        local ips usage_b="0"
-        ips=$(grep -w "email: ${user}" /var/log/xray/access.log 2>/dev/null | tail -n 500 | awk '{print $3}' | sed 's/tcp://g' | cut -d: -f1 | sort -u)
+        local usage_b="0" mb
         [[ -f "${MULTIV2_USAGE_DIR}/${PROTO}/${user}" ]] && usage_b=$(cat "${MULTIV2_USAGE_DIR}/${PROTO}/${user}")
-        if [[ -n "$ips" ]]; then
-            echo -e "${GREEN}User:${NC} ${user} (Exp: ${exp} | Used: $(bytes_to_human "$usage_b") / $(bytes_to_human "${quota_bytes:-0}"))"
-            echo "$ips" | nl -w2 -s'  '
-            ui_line
-        fi
+        mb=$(awk -v b="${usage_b:-0}" 'BEGIN {printf "%.2f MB", b / 1048576}')
+        printf "  %-18s %-12s %-14s %s\n" "$user" "$exp" "$mb" "$(bytes_to_human "${quota_bytes:-0}")"
     done < <(grep "^### " "$db")
     pause_menu
 }

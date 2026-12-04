@@ -207,9 +207,10 @@ ssh_list() {
         while read -r _ u exp; do
             [[ -n "${u:-}" ]] || continue
             add_ssh_bw_rule "$u"
-            local b
+            local b mb
             b=$(get_ssh_bw_bytes "$u")
-            printf "  %-18s %-12s %s\n" "$u" "$exp" "$(bytes_to_human "${b:-0}")"
+            mb=$(awk -v b="${b:-0}" 'BEGIN {printf "%.2f MB", b / 1048576}')
+            printf "  %-18s %-12s %s\n" "$u" "$exp" "$mb"
         done < <(grep "^### " "$SSH_DB")
     else
         echo "No managed SSH accounts found."

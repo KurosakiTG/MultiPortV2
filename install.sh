@@ -207,6 +207,7 @@ install_xray() {
 
     fetch_file "systemd/xray.service" /etc/systemd/system/xray.service
     fetch_file "systemd/xray-limit@.service" /etc/systemd/system/xray-limit@.service
+    fetch_file "systemd/ssh-limit.service" /etc/systemd/system/ssh-limit.service
     log_ok "Xray-core (${xray_ver}) configured"
 }
 
@@ -296,6 +297,8 @@ install_scripts_and_cron() {
 
     fetch_file "scripts/lib/common.sh" /usr/local/lib/multiv2/common.sh
     fetch_file "scripts/lib/xray-mgr.sh" /usr/local/lib/multiv2/xray-mgr.sh
+    fetch_file "scripts/lib/ssh-mgr.sh" /usr/local/lib/multiv2/ssh-mgr.sh
+    fetch_file "scripts/limit-ssh.sh" /usr/local/lib/multiv2/limit-ssh.sh
     fetch_file "scripts/limit-xray.sh" /usr/local/lib/multiv2/limit-xray.sh
     fetch_file "scripts/menu-ssh.sh" /usr/local/lib/multiv2/menu-ssh.sh
     fetch_file "scripts/menu-xray.sh" /usr/local/lib/multiv2/menu-xray.sh
@@ -391,6 +394,7 @@ enable_all_services() {
         nginx haproxy xray ws ws-py
         badvpn@7100 badvpn@7200 badvpn@7300
         xray-limit@vless xray-limit@vmess xray-limit@trojan xray-limit@shadowsocks
+        ssh-limit
         server server80 server443 client
     )
     for svc in "${services[@]}"; do

@@ -216,11 +216,15 @@ ssh_list() {
     if [[ -f "$SSH_DB" ]] && grep -q "^### " "$SSH_DB"; then
         printf "  %-18s %-12s %s\n" "USERNAME" "EXPIRES" "USED"
         ui_line
-        while read -r _ u exp; do
+        while read -r _ u exp _; do
             [[ -n "${u:-}" ]] || continue
             add_ssh_bw_rule "$u"
             local b mb
-            b=$(get_ssh_bw_bytes "$u")
+            if [[ -f "${MULTIV2_USAGE_DIR}/ssh/${u}" ]]; then
+                b=$(cat "${MULTIV2_USAGE_DIR}/ssh/${u}" 2>/dev/null || echo 0)
+            else
+                b=$(get_ssh_bw_bytes "$u")
+            fi
             mb=$(awk -v b="${b:-0}" 'BEGIN {printf "%.2f MB", b / 1048576}')
             printf "  %-18s %-12s %s\n" "$u" "$exp" "$mb"
         done < <(grep "^### " "$SSH_DB")

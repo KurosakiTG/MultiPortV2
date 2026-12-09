@@ -53,15 +53,27 @@ ssh_create() {
     days="${days:-30}"
     [[ "$days" =~ ^[0-9]+$ ]] || days=30
 
+    local max_conn
+    read -rp "Max Connections (0 = unlimited, 1-15) [0]: " max_conn
+    max_conn="${max_conn:-0}"
+    if [[ ! "$max_conn" =~ ^[0-9]+$ ]] || (( max_conn > 15 )); then
+        max_conn=0
+    fi
+
     exp=$(date -d "+${days} days" +"%Y-%m-%d")
     useradd -e "$exp" -s /bin/false -M "$user"
     printf '%s:%s\n' "$user" "$pass" | chpasswd
     add_ssh_bw_rule "$user"
+    if (( max_conn > 0 )); then
+        printf '%s hard maxlogins %s\n' "$user" "$max_conn" >"/etc/security/limits.d/multiv2-${user}.conf"
+    else
+        rm -f "/etc/security/limits.d/multiv2-${user}.conf"
+    fi
 
     mkdir -p "$MULTIV2_DB_DIR" /var/www/html
     touch "$SSH_DB"
     sed -i "/^### ${user} /d" "$SSH_DB"
-    echo "### ${user} ${exp}" >>"$SSH_DB"
+    echo "### ${user} ${exp} ${max_conn}" >>"$SSH_DB"
 
     domain=$(get_domain)
     ip=$(get_ip)
@@ -111,6 +123,7 @@ ssh_delete() {
     if getent passwd "$user" >/dev/null 2>&1; then
         pkill -u "$user" >/dev/null 2>&1 || true
         del_ssh_bw_rule "$user"
+        rm -f "/etc/security/limits.d/multiv2-${user}.conf"
         userdel -f "$user" >/dev/null 2>&1 || true
         [[ -f "$SSH_DB" ]] && sed -i "/^### ${user} /d" "$SSH_DB"
         rm -f "/var/www/html/ssh-${user}.txt"
@@ -224,15 +237,41 @@ ssh_list() {
         echo -e "  ${GREEN}3.${NC} Renew SSH Account"
         echo -e "  ${GREEN}4.${NC} Check Active SSH Logins"
         echo -e "  ${GREEN}5.${NC} List SSH Accounts"
+    echo -e "  ${GREEN}6.${NC} Set Max Connections (0=unlimited, 1-15)"
     echo -e "  ${GREEN}0.${NC} Back to Main Menu"
     ui_line
-    read -rp "Select option [0-5]: " opt
+    read -rp "Select option [0-6]: " opt
     case "$opt" in
         1) ssh_create ;;
         2) ssh_delete ;;
         3) ssh_renew ;;
         4) ssh_check_logins ;;
         5) ssh_list ;;
+        6)
+            ui_header "Set Max Connections"
+            read -rp "Username (blank to cancel): " u
+            [[ -n "$u" ]] || continue
+            if ! getent passwd "$u" >/dev/null 2>&1; then
+                print_err "User '$u' does not exist."
+                pause_menu
+                continue
+            fi
+            read -rp "Max Connections (0 = unlimited, 1-15) [0]: " mc
+            mc="${mc:-0}"
+            if [[ ! "$mc" =~ ^[0-9]+$ ]] || (( mc > 15 )); then
+                print_err "Enter a number between 0 and 15."
+                pause_menu
+                continue
+            fi
+            if (( mc > 0 )); then
+                printf '%s hard maxlogins %s\n' "$u" "$mc" >"/etc/security/limits.d/multiv2-${u}.conf"
+                print_ok "Set max connections for '${u}' to ${mc}."
+            else
+                rm -f "/etc/security/limits.d/multiv2-${u}.conf"
+                print_ok "Set max connections for '${u}' to unlimited."
+            fi
+            pause_menu
+            ;;
         0|"") break ;;
         *) print_warn "Invalid selection."; sleep 1 ;;
     esac

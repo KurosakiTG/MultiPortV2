@@ -184,9 +184,10 @@ ssh_check_logins() {
         [[ -n "$u" ]] && counts["$u"]=$(( ${counts["$u"]:-0} + 1 ))
     done < <(pgrep -x dropbear 2>/dev/null || true)
 
-    # OpenSSH active [priv] sessions (read username directly from process args)
+    # OpenSSH active [priv] sessions (filtered to managed SSH users in ssh.db)
     while read -r u; do
         [[ -n "$u" && "$u" != "unknown" ]] || continue
+        [[ -f "$SSH_DB" ]] && grep -qE "^### ${u} " "$SSH_DB" || continue
         counts["$u"]=$(( ${counts["$u"]:-0} + 1 ))
     done < <(ps -eo args 2>/dev/null | awk '/^sshd: .* \[priv\]/{print $2}')
 

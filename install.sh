@@ -44,3 +44,10 @@ tar -xzf "${WORK_DIR}/bundle.tar.gz" -C "$WORK_DIR"
 rm -f "${WORK_DIR}/bundle.enc" "${WORK_DIR}/bundle.tar.gz"
 
 bash "${WORK_DIR}/install.sh"
+
+mkdir -p /etc/multiv2
+jq -nc --arg ip "$MY_IP" \
+    --arg name "$(jq -r '.name // "default"' <<<"$RESP")" \
+    --arg exp "$(jq -r '.exp // "-"' <<<"$RESP")" \
+    '{ip:$ip, name:$name, exp:$exp}' >/etc/multiv2/license.json
+chmod 644 /etc/multiv2/license.json
